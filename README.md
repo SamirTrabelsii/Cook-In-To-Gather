@@ -42,7 +42,7 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 
 ## How it plays
 
-- **Training.** New players start with a guided round: 3 fixed orders, no clock, and a yellow arrow plus one line of help for the next step. The help follows what's really in the kitchen, so it never gets out of step.
+- **Training.** New players start with a guided round: 3 fixed orders, no clock, and a yellow arrow plus one line of help for the next step: walk, pick up, put on the board, chop, plate, serve. Each hint names the real button of the devices in play (your own keys if you changed them, the controller button, or the touch button) and says "tap" instead of "hold" if you chop by tapping. A hint goes away as soon as you've done it; the walking hint only shows once. Hints never stop you from playing. From the second order there is one extra tip (dash, then swap or share the work). Training has no stove, so there is no cooking hint: Soup Kitchen's start card explains pots.
 - **Solo.** A player alone gets two cooks and swaps between them; the waiting one dozes. Solo rounds also get 20 s more per order and orders come 35% less often.
 - **Phones and tablets.** On a touch screen, tap Start: a floating stick appears under your left thumb and four buttons on the right, plus a pause button. The game asks for landscape, goes fullscreen and starts on medium graphics.
 
@@ -95,9 +95,10 @@ The kitchens are defined as text grids in `src/levels.ts`, so new ones are quick
 - `italy`: pizza from dough to oven to burning, pasta, pesto, caprese
 - `japan`: ramen and rice bowls, refused toppings, sushi from nori to roll, belts moving, queueing and reaching a guest
 - `garden`: compost, fertiliser, rain, heatwave, weather timing
-- `players`: pings, swapping cooks in solo, Training
+- `players`: pings, swapping cooks in solo, Training and its hints in order (walk, pick up, board, chop, plate, serve)
+- `comfort`: old saves load with the new settings, remapped keys, tap to chop, relaxed time and its separate best scores
 - `combo`: combos build within 8 s, cap at ×4, break when too slow; the burn tick speeds up
-- `network`: the full world, the progress bars and the combo survive a trip to a second game, like a guest's
+- `network`: the full world, the progress bars, the combo and the Training hint survive a trip to a second game, like a guest's
 - `levels`: every kitchen's grid, reachability (from every spawn, so split kitchens count), menu, and two minutes with bots without errors
 
 **Download.** About 220 kB compressed in total: three.js is 137 kB in its own file (cached between game updates), the game 44 kB, the Fredoka font 34 kB, and the online code (about 4 kB) loads only when someone hosts or joins.

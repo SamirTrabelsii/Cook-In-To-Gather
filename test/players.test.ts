@@ -105,4 +105,49 @@ describe('solo and training', () => {
     k.wait(2);
     expect(k.game.state).toBe('over');
   });
+  test('Training: one hint at a time, from walking to serving', () => {
+    const k = new Kitchen('training', ['kb1']);
+    const step = () => {
+      k.wait(0.1);
+      return k.game.guide?.step;
+    };
+    expect(step()).toBe('move');
+    // Standing still keeps the walking hint; walking with the real controls clears it.
+    k.wait(2);
+    expect(step()).toBe('move');
+    k.run(0.6, (d, o) => {
+      if (d === 'kb1') o.mx = 1;
+    });
+    expect(step()).toBe('take');
+    k.grab(k.crate('tomato'));
+    expect(step()).toBe('board');
+    const board = k.tile('board', (t) => !t.item);
+    k.grab(board);
+    expect(step()).toBe('chop');
+    k.hold(board, 2);
+    expect(step()).toBe('plate');
+    const spot = k.freeCounter();
+    k.grab(k.tile('plates'));
+    k.grab(spot);
+    k.grab(board);
+    expect(step()).toBe('plate');
+    k.grab(spot);
+    expect(step()).toBe('serve');
+    k.grab(spot);
+    expect(step()).toBe('serve');
+    k.grab(k.tile('serve'));
+    k.wait(2);
+    // The next order starts at "take": walking is never asked again.
+    expect(step()).toBe('take');
+  });
+
+  test('Training: picking something up also counts as walking', () => {
+    const k = new Kitchen('training', ['kb1']);
+    k.wait(0.1);
+    expect(k.game.guide?.step).toBe('move');
+    k.me.held = null;
+    k.grab(k.crate('tomato'));
+    k.wait(0.1);
+    expect(k.game.guide?.step).toBe('board');
+  });
 });

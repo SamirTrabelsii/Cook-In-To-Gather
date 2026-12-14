@@ -119,6 +119,19 @@ describe('network messages', () => {
     expect(guest.combo).toBe(0);
   });
 
+  test('the guest sees the same Training hint', () => {
+    const k = new Kitchen('training', ['kb1']);
+    const { game: guest } = newGame('training');
+    k.wait(0.1);
+    sendTo(k.game, guest);
+    expect(guest.guide?.step).toBe('move');
+    k.grab(k.crate('tomato'));
+    k.wait(0.1);
+    sendTo(k.game, guest);
+    expect(guest.guide).toEqual(k.game.guide);
+    expect(guest.guide?.step).toBe('board');
+  });
+
   test('messages stay small', () => {
     const k = new Kitchen('nonna');
     for (let n = 0; n < 4; n++) {

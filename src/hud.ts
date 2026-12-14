@@ -1,6 +1,6 @@
 import type { BenchResult } from './bench';
 import { COOK_COLORS, SHAPE_GLYPHS } from './cook';
-import { COMBO_WINDOW, comboBonus, type Game } from './game';
+import { COMBO_WINDOW, comboBonus, type Game, type GuideStep } from './game';
 import { keyName, REMAP_ACTIONS, type DeviceId, type KeyAction, type Keyboard } from './input';
 import { ICON, ING_NAME } from './ingredients';
 import { CHAPTERS, LEVELS, RECIPES, starsFor } from './levels';
@@ -552,20 +552,30 @@ export class Hud {
     this.el.gorder.innerHTML = r
       ? `Order ${Math.min(game.served + 1, seq.length)} of ${seq.length}: <b>${esc(r.name)}</b> ${r.parts.map((p) => ICON[p]).join(' + ')}`
       : 'Well done!';
-    const steps: Record<string, string> = {
-      take: `Walk to the ${ing} crate (follow the arrow) and press <kbd>${esc(k('grab'))}</kbd> to pick one up.`,
-      board: `Face a chopping board and press <kbd>${esc(k('grab'))}</kbd> to put it down.`,
-      chop: `Hold <kbd>${esc(k('use'))}</kbd> at the board to chop the ${ing}.`,
-      plate: `Get a plate from the stack with <kbd>${esc(k('grab'))}</kbd>, then press <kbd>${esc(k('grab'))}</kbd> at the chopped food to put them together.`,
-      serve: `Carry the plate to the green counter and press <kbd>${esc(k('grab'))}</kbd> to serve it.`,
+    // One hint at a time, naming the real buttons of the devices in play (remapped keys included).
+    const key = (a: 'grab' | 'use' | 'dash' | 'swap') => `<kbd>${esc(k(a))}</kbd>`;
+    const chop =
+      this.settings.chop === 'tap'
+        ? `Tap ${key('use')} again and again at the board to chop the ${ing}.`
+        : `Hold ${key('use')} at the board to chop the ${ing}.`;
+    const steps: Record<GuideStep, string> = {
+      move: `Walk with <b>${esc(k('move'))}</b>. Follow the yellow arrow to the ${ing} crate.`,
+      take: `Go to the ${ing} crate (follow the arrow) and press ${key('grab')} to pick one up.`,
+      board: `Face a chopping board and press ${key('grab')} to put it down.`,
+      chop,
+      plate: `Get a plate from the stack with ${key('grab')}, then press ${key('grab')} at the chopped food to put them together.`,
+      serve: `Carry the plate to the green counter and press ${key('grab')} to serve it.`,
     };
     this.el.gstep.innerHTML = steps[g.step] ?? '';
+    // From the second order on, once the basics are known, one extra tip.
     const tips = [
-      `Move with ${esc(k('move'))}. Follow the yellow arrow.`,
-      `Tip: press <kbd>${esc(k('dash'))}</kbd> to dash.`,
-      game.solo ? `Tip: press <kbd>${esc(k('swap'))}</kbd> to switch to your other cook.` : 'Tip: split the work. One chops while the other plates.',
+      '',
+      `Tip: press ${key('dash')} to dash.`,
+      game.solo ? `Tip: press ${key('swap')} to switch to your other cook.` : 'Tip: split the work. One chops while the other plates.',
     ];
-    this.el.gtip.innerHTML = tips[Math.min(game.served, tips.length - 1)];
+    const tip = tips[Math.min(game.served, tips.length - 1)];
+    this.el.gtip.innerHTML = tip;
+    this.el.gtip.classList.toggle('hidden', !tip);
   }
 
   private rebuildOver(game: Game): void {

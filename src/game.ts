@@ -75,8 +75,10 @@ export interface Ping {
 
 export type GameState = 'title' | 'playing' | 'over';
 
-/** Training round: what to do next, and where. */
-export type GuideStep = 'take' | 'board' | 'chop' | 'plate' | 'serve';
+/** Training round: what to do next, and where. 'move' comes first, until a cook has walked a little. */
+export type GuideStep = 'move' | 'take' | 'board' | 'chop' | 'plate' | 'serve';
+/** Training: the "move" hint goes once a cook has walked this far (in tiles) or picked something up. */
+export const GUIDE_WALK = 0.9;
 export interface Guide {
   step: GuideStep;
   ing: Ingredient | null;
@@ -126,6 +128,9 @@ export class Game {
   relaxed = false;
   private swappedAt = -1;
   guide: Guide | null = null;
+  /** Training: where each cook started, to see when someone has walked (host only). */
+  private guideFrom: [number, number][] = [];
+  private guideWalked = false;
   private arrow: THREE.Mesh;
   /** Menu presses from players while no round is running (title and results screens). */
   readonly menu = { grab: false, back: false, move: 0 };
@@ -225,6 +230,8 @@ export class Game {
     this.addOrder(true, def.recipes[0]);
     if (!def.tutorialOrders) this.addOrder(true);
     this.guide = null;
+    this.guideFrom = this.cooks.map((c) => [c.x, c.z]);
+    this.guideWalked = false;
     if (def.tutorialOrders) this.updateGuide();
     this.version++;
   }
@@ -1592,6 +1599,11 @@ export class Game {
     const humanHolds = (f: (it: Item) => boolean) => this.cooks.some((c) => c.control !== 'bot' && c.held && f(c.held));
     const first = (kind: string, f: (t: Tile) => boolean = () => true) => tiles.find((t) => t.kind === kind && f(t));
     let g: Guide;
+    if (!this.guideWalked) {
+      this.guideWalked = this.cooks.some(
+        (c, k) => c.control !== 'bot' && (!!c.held || Math.hypot(c.x - (this.guideFrom[k]?.[0] ?? c.x), c.z - (this.guideFrom[k]?.[1] ?? c.z)) > GUIDE_WALK),
+      );
+    }
     const plate = where.find((w) => w.item.kind === 'plate');
     const chopped = where.find((w) => w.item.kind === 'ingredient' && w.item.chopped);
     const onBoard = where.find((w) => w.tile?.kind === 'board' && w.item.kind === 'ingredient' && !w.item.chopped);
@@ -1611,7 +1623,7 @@ export class Game {
     } else {
       const have = plate ? plate.item.contents : [];
       const need = recipe.parts.find((p) => !have.includes(p)) ?? recipe.parts[0];
-      g = { step: 'take', ing: need, target: first('crate', (t) => t.ingredient === need)?.index ?? -1 };
+      g = { step: this.guideWalked ? 'take' : 'move', ing: need, target: first('crate', (t) => t.ingredient === need)?.index ?? -1 };
     }
     const old = this.guide;
     if (!old || old.step !== g.step || old.ing !== g.ing || old.target !== g.target) {
