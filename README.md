@@ -21,10 +21,13 @@ npm run dev
 
 Open http://localhost:5173. Open http://localhost:5173/?bench to run the benchmark automatically.
 
+**Try it on your phone.** Run `npm run dev:lan` and connect the phone to the same Wi-Fi as the computer.
+On the phone, open the `Network:` address it prints (like `http://192.168.1.20:5173`).
+
 ```
 npm test          # 103 rule, kitchen and network tests, about 8 s, no browser needed
 npm run build     # type-check, tests, then the production build in dist/
-npm run shots     # screenshots in Chrome (also shots:food, net:soup, net:sushi, bench; see CLAUDE.md)
+npm run shots     # screenshots in Chrome (also shots:food, net:soup, net:sushi, bench, bench:phone; see CLAUDE.md)
 ```
 
 | | Move | Grab / drop | Chop · wash (hold) | Dash | Swap cook (solo) | Ping |
@@ -39,12 +42,12 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 
 ## How it plays
 
-- **Training.** New players start with a guided round: 3 fixed orders, no clock, and a yellow arrow plus one line of help for the next step. The help follows what's really in the kitchen, so it never gets out of step.
+- **Training.** New players start with a guided round: 3 fixed orders, no clock, and a yellow arrow plus one line of help for the next step: walk, pick up, put on the board, chop, plate, serve. Each hint names the real button of the devices in play (your own keys if you changed them, the controller button, or the touch button) and says "tap" instead of "hold" if you chop by tapping. A hint goes away as soon as you've done it; the walking hint only shows once. Hints never stop you from playing. From the second order there is one extra tip (dash, then swap or share the work). Training has no stove, so there is no cooking hint: Soup Kitchen's start card explains pots.
 - **Solo.** A player alone gets two cooks and swaps between them; the waiting one dozes. Solo rounds also get 20 s more per order and orders come 35% less often.
 - **Phones and tablets.** On a touch screen, tap Start: a floating stick appears under your left thumb and four buttons on the right, plus a pause button. The game asks for landscape, goes fullscreen and starts on medium graphics.
 
 - **Salads.** Take veg from a crate, chop it on a board, put the pieces on a plate (up to 3 kinds), serve it at a green counter.
-- **Soups.** Put 3 chopped veg of one kind in a pot on a stove. It cooks for 9 s, dings, then starts to burn 12 s later (beeping first). Pour it onto an empty plate. Bin a burnt pot to empty it.
+- **Soups.** Put 3 chopped veg of one kind in a pot on a stove. It cooks for 9 s, dings, then starts to burn 12 s later. Before it burns, a pulsing "!" badge appears over the stove and a soft tick speeds up; the smoke grows too. Pour it onto an empty plate. Bin a burnt pot to empty it.
 - **Dirty plates.** In some kitchens, served plates come back dirty to a hatch 7 s later. Drop them in the sink and hold Chop to wash (2 s each); clean ones wait on the rack.
 - **Growing.** Carrots don't come in crates. Plant a seed packet in a planter, water it with the can (3 waterings per fill, refill at a sink), harvest when ripe. Plants only grow while the soil is wet, and it dries in 12 s.
 - **Compost.** Scraps, wrong ingredients, burnt pizzas and burnt pots go in the compost bin (a full pot is emptied and stays in your hands). Every 3 scraps make a fertiliser bag worth +5 points (burnt food counts double); the bin holds 3 bags. Fertilise a planted seed and it grows twice as fast while its soil dries half as fast.
@@ -54,7 +57,15 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 - **Sushi.** Lay a nori sheet on a bamboo mat, pour a pot of cooked rice onto it, add 1 or 2 chopped fillings (salmon, cucumber), then hold Chop for 1.6 s to roll it. Sushi is served as it is, without a plate.
 - **Conveyor belts.** Anything put on a belt rides along it, one tile every 1.1 s, and waits at the end to be picked up (or is set down on the counter where the belt ends). A full belt queues up and moves together. In Sushi Train the belts are the only way across the kitchen.
 - **Ping.** Press Ping to put a bubble over what you face for 3 s, in your colour. The icon fits the spot: a tomato over the tomato crate, a drop over a dry planter, a fire over a pot about to burn.
-- **Scoring.** Each dish has a price plus a tip of up to 10 for speed. An order that runs out costs 10. Each kitchen has 3 star scores; one star opens the next kitchen. Best scores and settings are saved in the browser.
+- **Scoring.** Each dish has a price plus a tip of up to 10 for speed. An order that runs out costs 10.
+- **Combo.** Serve the next order within 8 s and you start a combo: ×2, ×3, up to ×4. Each step adds a bonus tip (+5, +10, +15). The score plaque shows the combo and a bar that empties; when it runs out the combo breaks and fades. A served ticket gets a green stamp, coins fly to the score, and the cook who served does a little hop. Each kitchen has 3 star scores; one star opens the next kitchen. Best scores and settings are saved in the browser.
+
+**Comfort settings** (Settings screen, saved with the other settings; old saves get the defaults):
+
+- **Colour-blind help.** Each player also gets a shape: circle, square, triangle, star. It shows on a ring under the cook, on the tile marker in front of them and on the player bar. Order tickets add the dish in words ("3 × onion", "pizza: mozzarella + tomato"), and an urgent order gets stripes and a ⏰.
+- **Keyboard keys.** Each keyboard player can change Up, Down, Left, Right, Grab, Chop, Dash and Ping: click a key, then press the new one (Esc cancels). Taking a key already in use swaps the two. "Reset to default" puts the usual keys back. Controllers keep their buttons.
+- **Relaxed mode.** Rounds last 50% longer. Relaxed stars and best scores are kept apart from normal ones, and a relaxed star also opens the next kitchen.
+- **Chop and wash.** "Hold" (the default) or "Tap again and again": each tap chops for a quarter of a second, so no one has to hold a button down.
 
 | Kitchen | Dishes | What's new |
 |---|---|---|
@@ -84,8 +95,10 @@ The kitchens are defined as text grids in `src/levels.ts`, so new ones are quick
 - `italy`: pizza from dough to oven to burning, pasta, pesto, caprese
 - `japan`: ramen and rice bowls, refused toppings, sushi from nori to roll, belts moving, queueing and reaching a guest
 - `garden`: compost, fertiliser, rain, heatwave, weather timing
-- `players`: pings, swapping cooks in solo, Training
-- `network`: the full world and the progress bars survive a trip to a second game, like a guest's
+- `players`: pings, swapping cooks in solo, Training and its hints in order (walk, pick up, board, chop, plate, serve)
+- `comfort`: old saves load with the new settings, remapped keys, tap to chop, relaxed time and its separate best scores
+- `combo`: combos build within 8 s, cap at ×4, break when too slow; the burn tick speeds up
+- `network`: the full world, the progress bars, the combo and the Training hint survive a trip to a second game, like a guest's
 - `levels`: every kitchen's grid, reachability (from every spawn, so split kitchens count), menu, and two minutes with bots without errors
 
 **Download.** About 220 kB compressed in total: three.js is 137 kB in its own file (cached between game updates), the game 44 kB, the Fredoka font 34 kB, and the online code (about 4 kB) loads only when someone hosts or joins.
@@ -110,6 +123,13 @@ Test keys (also on the performance panel):
 - Phase 2 checks: every new kitchen can be walked and every station reached. Scripted rule checks all passed (32 in the end; the first run's failures were mistakes in the test script, plus one real fix: rain now keeps the soil fully wet). They covered rolling dough, toppings, baking in 8 s, burning 10 s later, serving without a plate, refusals with their messages, one pack of pasta per pot, pesto and caprese served, composting (scraps, a full pot, 3 make a +5 bag), fertiliser (ripe in 7.5 s, half drying), rain, heatwave (3× drying), weather starting and ending by itself, pings (icons, cooldown, one per cook, fade after 3 s, F key). The new state (pizzas in ovens, pasta plates, compost, fertilised plants, weather, pings) survives a round trip through the network messages. Two simulated minutes in each garden and Italy kitchen ran with no errors. The online test still matches: cooking 0.50 vs 0.49, 0 corrections, 60 FPS on both.
 - Japan checks: 103 automated tests pass (23 new). Writing them found one real bug, which is fixed: a queue on a belt used to leave gaps, because the back of the line was moved first. In a two-browser online test in Sushi Train (120 ms lag, 5% loss), the guest watched a fish ride the belt smoothly to the end, and saw a half-made roll on the mat the same as the host. Timers and orders matched, 0 prediction corrections, 60 FPS on both, no errors.
 - Benchmark on battery power: the game itself stays at 60 FPS (3.1 ms CPU per frame). The extra stress stages were slower and less steady than the earlier run, which was probably on mains power.
+
+### Stage 1 checks (2026-12-14)
+
+- 121 automated tests pass (18 new: combos, the burn tick, comfort settings, old saves, Training hints, and what a guest sees).
+- `npm run shots` and `npm run shots:food`: 0 errors. The kitchens look the same as before the draw-call merge, plus the new serve effects.
+- Online soup test (120 ms lag, 5% loss): host and guest both show combo ×2 and score 65, 60 FPS on both, 0 errors.
+- Desktop benchmark: 146 draw calls (was 282), 65,174 triangles (unchanged), 2.3 ms CPU per frame. Phone numbers are in `docs/ROADMAP.md`.
 
 ## Online co-op
 

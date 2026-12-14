@@ -135,6 +135,23 @@ Match `7-ingredients.webp`, using simple shapes:
   - Finished bowls (soup, ramen, pasta, rice) give off a thin wisp on counters and in hands.
   - Steam is drawn on each screen, so nothing extra goes over the network.
 - Squash and stretch is light; no screen shake.
+- Serving: the cook who served does a small happy hop (crouch, jump with hands up, soft landing).
+- Burn warning: from the warning point, a round badge pulses over the stove or oven: vermilion disc, honey rim, a birch "!" drawn as shapes. It is one sprite, so it costs one draw call while it shows. The smoke stays.
+
+## Game-feel UI (HTML over the game)
+
+- **Served stamp:** a green rubber stamp ("✓ SERVED", garden green border and text on a light paper wash, tilted −12°) lands on the ticket, then the ticket slides up and fades.
+- **Coins:** 3 to 5 small honey-wood discs (honey gradient, birch highlight, darker drop edge) pop up from the serving counter and arc to the score plaque. More coins for a longer combo.
+- **Combo chip:** under the clock on the score plaque, a garden-green chip says "Combo ×3 +10 tip" in birch, with the number in honey and a thin honey bar that empties over 8 s. It pops in and fades out when the combo breaks.
+- With reduced motion on, the coins are skipped and the stamp and ticket animations are near-instant.
+
+## Comfort UI
+
+- **Player shapes** (colour-blind help on): circle, square, triangle, star, always in that player order. In 3D they are flat outlines in the player's colour: a ring under the cook (one extra draw call per cook, only while the setting is on) and the tile marker in front of them. In the HTML they are the glyphs ● ■ ▲ ★ in the player dot.
+- **Ticket words:** a small line in cocoa under the icons ("3 × onion", "pizza: mozzarella + tomato"); only with colour-blind help on. Urgent tickets then also get diagonal stripes on the bar and a ⏰ before the name, so the alarm does not rely on red alone.
+- **Settings card:** scrolls on short screens. A small cocoa note explains relaxed mode under its row.
+- **Key table:** one row per action, one column per keyboard. Each key is a birch "key cap" button with a wood-frame border; the one waiting for a new key turns vermilion, bobs gently and says "Press a key…". "Reset to default" is a ghost button under the table.
+- The level name says "· relaxed" during a relaxed round, and kitchen cards show relaxed stars when relaxed mode is on.
 
 ## Sound
 
@@ -145,6 +162,7 @@ Match `7-ingredients.webp`, using simple shapes:
 
 ## Phone budget
 
-- The reference kitchen with 4 cooks uses about **230 draw calls and 61k triangles**. Earlier it was 207 draw calls and 42k triangles.
+- The budget is about **230 draw calls and 61k triangles** for the reference kitchen with 4 cooks (`npm run bench`). After Stage 1 it uses **146 draw calls and 65k triangles** (the steam and toy details from the last restyle added triangles; merging still parts cut the draw calls from 282).
+- Parts that never move are merged when a kitchen loads (`bakeStatic` in `src/level.ts`), and each cook's still parts are merged too (`MERGED` in `src/cook.ts`). New static decor costs no extra draw call if it uses an existing material.
 - Report both numbers when adding visuals.
 - The game lowers resolution and shadows by itself on slow devices (`RES_STEPS` and `SHADOW_STEPS` in `src/main.ts`).

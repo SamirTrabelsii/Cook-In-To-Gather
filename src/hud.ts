@@ -1,8 +1,8 @@
 import type { BenchResult } from './bench';
-import { COOK_COLORS } from './cook';
-import type { Game } from './game';
-import type { DeviceId } from './input';
-import { ICON } from './ingredients';
+import { COOK_COLORS, SHAPE_GLYPHS } from './cook';
+import { COMBO_WINDOW, comboBonus, type Game, type GuideStep } from './game';
+import { keyName, REMAP_ACTIONS, type DeviceId, type KeyAction, type Keyboard } from './input';
+import { ICON, ING_NAME } from './ingredients';
 import { CHAPTERS, LEVELS, RECIPES, starsFor } from './levels';
 import type { Progress, Settings } from './progress';
 
@@ -30,7 +30,13 @@ export type HudAction =
   | 'settings'
   | 'closeSettings'
   | 'quality'
-  | 'perf';
+  | 'perf'
+  | 'colorHelp'
+  | 'chopStyle'
+  | 'relaxed'
+  | 'keys'
+  | 'remap'
+  | 'resetKeys';
 
 const TEMPLATE = `
 <div class="top">
@@ -40,6 +46,7 @@ const TEMPLATE = `
     <div class="score" data-id="score">0</div>
     <div class="starmeter" data-id="starmeter"></div>
     <div class="clock" data-id="clock">3:00</div>
+    <div class="combo" data-id="combo"><span data-id="comboText"></span><span class="cbar"><span data-id="comboFill"></span></span></div>
   </div>
 </div>
 <div class="netbadge hidden" data-id="badge"></div>
@@ -76,12 +83,11 @@ const TEMPLATE = `
     <details class="howto">
       <summary>How to play</summary>
       <table class="controls">
-        <tr><th></th><th>Move</th><th>Grab / drop</th><th>Chop · wash (hold)</th><th>Dash</th></tr>
-        <tr><td><b>Keyboard 1</b></td><td>W A S D</td><td>E</td><td>Q</td><td>Left Shift</td></tr>
-        <tr><td><b>Keyboard 2</b></td><td>I J K L or arrows</td><td>O or Enter</td><td>U or Right Shift</td><td>H or Right Ctrl</td></tr>
+        <thead><tr><th></th><th>Move</th><th>Grab / drop</th><th data-id="chopHead">Chop · wash (hold)</th><th>Dash</th></tr></thead>
+        <tbody data-id="kbRows"></tbody>
         <tr><td><b>Controller</b></td><td>Stick or D-pad</td><td>A / ✕</td><td>X / ▢</td><td>B / ◯</td></tr>
       </table>
-      <p class="solo"><b>Ping</b> a spot for your friends: <b>F</b> (Keyboard 1), <b>M</b> (Keyboard 2), a shoulder button on a controller, or the Ping button on touch.</p>
+      <p class="solo" data-id="pingHelp"></p>
       <p class="solo">Playing alone? You get two cooks: switch between them with <b>R</b> (Keyboard 1), <b>Y</b> (Keyboard 2), <b>Y / △</b> on a controller, or the Swap button on a touch screen.</p>
       <ul class="rules">
         <li><b>Salads:</b> take veg from a crate, chop it on a board, put it on a plate, bring the plate to a green serving counter.</li>
@@ -142,7 +148,7 @@ const TEMPLATE = `
 </div>
 
 <div class="overlay hidden" data-id="settingsBox">
-  <div class="card">
+  <div class="card settingscard">
     <h1>Settings</h1>
     <div class="settings">
       <label>Volume <input type="range" min="0" max="100" data-set="master" /></label>
@@ -150,6 +156,15 @@ const TEMPLATE = `
       <label>Sounds <input type="range" min="0" max="100" data-set="sfx" /></label>
       <label>Graphics <button class="ghost" data-a="quality" data-id="qualityBtn"></button></label>
       <label>Performance panel <button class="ghost" data-a="perf" data-id="perfBtn"></button></label>
+      <label>Colour-blind help <button class="ghost" data-a="colorHelp" data-id="colorHelpBtn"></button></label>
+      <label>Chop and wash <button class="ghost" data-a="chopStyle" data-id="chopBtn"></button></label>
+      <label>Relaxed mode <button class="ghost" data-a="relaxed" data-id="relaxedBtn"></button></label>
+      <p class="setnote">Relaxed: rounds last 50% longer, and their stars and best scores are kept apart.</p>
+      <label>Keyboard keys <button class="ghost" data-a="keys" data-id="keysBtn"></button></label>
+      <div class="keymap hidden" data-id="keysBox">
+        <table><thead><tr><th></th><th>Keyboard 1</th><th>Keyboard 2</th></tr></thead><tbody data-id="keyRows"></tbody></table>
+        <div class="keyfoot"><span data-id="keyNote">Click a key, then press the new one. Esc cancels.</span><button class="ghost" data-a="resetKeys">Reset to default</button></div>
+      </div>
     </div>
     <button class="big" data-a="closeSettings">Done</button>
   </div>
@@ -175,6 +190,10 @@ export class Hud {
   keyHint: (action: 'grab' | 'use' | 'dash' | 'swap' | 'move' | 'ping') => string = (a) => a;
   private lastState = '';
   private introUntil = 0;
+  private lastCombo = -1;
+  /** The serve whose ticket got its stamp already. */
+  private stampedSeq = -1;
+  private readonly calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(
     private root: HTMLElement,
@@ -221,9 +240,55 @@ export class Hud {
   }
 
   syncSettings(): void {
-    this.el.qualityBtn.textContent = { high: 'High', medium: 'Medium', low: 'Low (fastest)' }[this.settings.quality];
-    this.el.perfBtn.textContent = this.settings.perf ? 'Shown' : 'Hidden';
-    this.el.perfbox.classList.toggle('hidden', !this.settings.perf);
+    const s = this.settings;
+    this.el.qualityBtn.textContent = { high: 'High', medium: 'Medium', low: 'Low (fastest)' }[s.quality];
+    this.el.perfBtn.textContent = s.perf ? 'Shown' : 'Hidden';
+    this.el.perfbox.classList.toggle('hidden', !s.perf);
+    this.el.colorHelpBtn.textContent = s.colorHelp ? 'On · shapes and words' : 'Off';
+    this.el.chopBtn.textContent = s.chop === 'tap' ? 'Tap again and again' : 'Hold the button';
+    this.el.relaxedBtn.textContent = s.relaxed ? 'On · 50% more time' : 'Off';
+    this.el.keysBtn.textContent = this.el.keysBox.classList.contains('hidden') ? 'Change…' : 'Hide';
+    this.root.classList.toggle('cb', s.colorHelp);
+    // Keyboard keys: one row per action, one button per keyboard.
+    const label: Record<string, string> = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', grab: 'Grab / drop', use: 'Chop · wash', dash: 'Dash', ping: 'Ping' };
+    this.el.keyRows.innerHTML = REMAP_ACTIONS.map(
+      (a, k) =>
+        `<tr><td>${label[a]}</td>` +
+        (['kb1', 'kb2'] as const)
+          .map((dev, d) => `<td><button class="key${this.capturing === d * REMAP_ACTIONS.length + k ? ' wait' : ''}" data-a="remap" data-arg="${d * REMAP_ACTIONS.length + k}">${this.capturing === d * REMAP_ACTIONS.length + k ? 'Press a key…' : esc(this.keyText(dev, a))}</button></td>`)
+          .join('') +
+        '</tr>',
+    ).join('');
+    // The "How to play" table and ping line follow the keys too.
+    const move = (dev: Keyboard) => (['up', 'left', 'down', 'right'] as const).map((a) => this.keyText(dev, a)).join(' ');
+    this.el.kbRows.innerHTML = (['kb1', 'kb2'] as const)
+      .map((dev, d) => `<tr><td><b>Keyboard ${d + 1}</b></td><td>${esc(move(dev))}</td><td>${esc(this.keyText(dev, 'grab'))}</td><td>${esc(this.keyText(dev, 'use'))}</td><td>${esc(this.keyText(dev, 'dash'))}</td></tr>`)
+      .join('');
+    this.el.chopHead.textContent = s.chop === 'tap' ? 'Chop · wash (tap)' : 'Chop · wash (hold)';
+    this.el.pingHelp.innerHTML = `<b>Ping</b> a spot for your friends: <b>${esc(this.keyText('kb1', 'ping'))}</b> (Keyboard 1), <b>${esc(this.keyText('kb2', 'ping'))}</b> (Keyboard 2), a shoulder button on a controller, or the Ping button on touch.`;
+    this.menuKey = '';
+    this.seen = -1;
+  }
+
+  /** Which key setting is waiting for a key press (-1: none). */
+  capturing = -1;
+  get keysOpen(): boolean {
+    return !this.el.keysBox.classList.contains('hidden');
+  }
+  showKeys(on: boolean): void {
+    this.el.keysBox.classList.toggle('hidden', !on);
+    this.syncSettings();
+  }
+
+  /** Names of a keyboard player's keys for an action ("O or Enter"). */
+  keyText(dev: Keyboard, a: KeyAction): string {
+    return this.settings.keys[dev][a].map(keyName).join(' or ');
+  }
+
+  /** A player's colour dot; with colour-blind help it also carries their shape. */
+  private mark(index: number): string {
+    const glyph = this.settings.colorHelp ? SHAPE_GLYPHS[index] : '';
+    return `<span class="dot${glyph ? ' shaped' : ''}" style="background:${hex(COOK_COLORS[index])}">${glyph}</span>`;
   }
 
   /** Online status: `info` goes in the start card, `badge` stays on screen during play. */
@@ -282,6 +347,17 @@ export class Hud {
         .map((need) => `<span class="${game.score >= need ? 'on' : ''}" title="${need} points">★</span>`)
         .join('');
     }
+    // Combo on the score plaque: it pops in at ×2, and fades out when the combo breaks.
+    const combo = game.state === 'playing' && game.combo >= 2;
+    this.el.combo.classList.toggle('on', combo);
+    if (combo && game.combo !== this.lastCombo) {
+      this.el.comboText.innerHTML = `Combo <b>×${game.combo}</b> <small>+${comboBonus(game.combo)} tip</small>`;
+      this.el.combo.classList.remove('pop');
+      void this.el.combo.offsetWidth;
+      this.el.combo.classList.add('pop');
+    }
+    this.lastCombo = game.combo;
+    if (combo) this.el.comboFill.style.width = `${Math.max(0, Math.min(1, game.comboLeft / COMBO_WINDOW)) * 100}%`;
     const t = Math.ceil(game.timeLeft);
     this.el.clock.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     this.el.clock.classList.toggle('urgent', game.state === 'playing' && t <= 30);
@@ -305,6 +381,32 @@ export class Hud {
       te.className = 'toast';
     }
     this.el.soundlock.classList.toggle('hidden', soundOn || game.state !== 'playing');
+  }
+
+  /** Coins fly from the serving counter (screen position x, y) to the score plaque. */
+  coins(x: number, y: number, n: number): void {
+    if (this.calm) return;
+    const to = this.el.score.getBoundingClientRect();
+    const tx = to.left + to.width / 2;
+    const ty = to.top + to.height / 2;
+    for (let k = 0; k < n; k++) {
+      const c = document.createElement('div');
+      c.className = 'coin';
+      c.style.left = `${x}px`;
+      c.style.top = `${y}px`;
+      this.root.appendChild(c);
+      // Each coin pops up a little, then arcs to the plaque.
+      const sx = (k - (n - 1) / 2) * 22;
+      const anim = c.animate(
+        [
+          { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${sx}px), calc(-50% - 46px)) scale(1)`, opacity: 1, offset: 0.3 },
+          { transform: `translate(calc(-50% + ${tx - x}px), calc(-50% + ${ty - y}px)) scale(0.7)`, opacity: 0.9 },
+        ],
+        { duration: 780, delay: k * 70, easing: 'cubic-bezier(0.45, 0, 0.6, 1)', fill: 'backwards' },
+      );
+      anim.onfinish = () => c.remove();
+    }
   }
 
   showBench(results: BenchResult[] | null, status = ''): void {
@@ -332,10 +434,20 @@ export class Hud {
   private rebuild(game: Game, deviceName: (d: DeviceId | 'bot') => string): void {
     // Order cards: keep existing ones so their CSS transitions don't restart.
     const live = new Set(game.orders.map((o) => o.id));
+    const served = game.lastServe;
     for (const [id, c] of this.cards) {
       if (live.has(id)) continue;
-      c.el.remove();
       this.cards.delete(id);
+      if (served && served.order === id && served.seq !== this.stampedSeq && game.state === 'playing') {
+        // Served: a green stamp lands on the ticket, then the ticket slides away.
+        this.stampedSeq = served.seq;
+        const stamp = document.createElement('div');
+        stamp.className = 'stamp';
+        stamp.innerHTML = '<span>✓</span>Served';
+        c.el.appendChild(stamp);
+        c.el.classList.add('served');
+        setTimeout(() => c.el.remove(), this.calm ? 500 : 950);
+      } else c.el.remove();
     }
     for (const o of game.orders) {
       if (this.cards.has(o.id)) continue;
@@ -350,11 +462,23 @@ export class Hud {
             : r.kind === 'sushi'
               ? `🍣<small>${r.parts.map((i) => ICON[i]).join('')}</small>`
               : r.parts.map((i) => ICON[i]).join('');
-      el.innerHTML = `<div class="dish">${dish}</div><div class="name">${esc(r.name)}</div><div class="bar"><div class="fill"></div></div>`;
+      // Colour-blind help: what goes in, in words, so no icon has to be told apart by its colour.
+      const n = (i: keyof typeof ING_NAME) => ING_NAME[i].toLowerCase();
+      const words =
+        r.kind === 'soup'
+          ? `3 × ${n(r.parts[0])}`
+          : r.kind === 'bowl'
+            ? `${n(r.base!)} + ${r.parts.map(n).join(' + ')}`
+            : r.kind === 'sushi'
+              ? `roll: ${r.parts.map(n).join(' + ')}`
+              : r.kind === 'pizza'
+                ? `pizza: ${r.parts.map(n).join(' + ')}`
+                : r.parts.map(n).join(' + ');
+      el.innerHTML = `<div class="dish">${dish}</div><div class="words">${esc(words)}</div><div class="name">${esc(r.name)}</div><div class="bar"><div class="fill"></div></div>`;
       this.el.orders.appendChild(el);
       this.cards.set(o.id, { el, fill: el.querySelector('.fill') as HTMLElement });
     }
-    this.el.levelName.textContent = game.def.name;
+    this.el.levelName.textContent = game.relaxed ? `${game.def.name} · relaxed` : game.def.name;
     this.lastScore = -1;
     this.rebuildGuide(game);
     if (game.state !== 'playing') {
@@ -366,7 +490,7 @@ export class Hud {
       .filter((c) => c.active)
       .map(
         (c) => `<div class="player ${c.control !== 'bot' ? 'human' : ''}">
-          <span class="dot" style="background:${hex(COOK_COLORS[c.index])}"></span>
+          ${this.mark(c.index)}
           <b>P${c.index + 1}</b> ${c.idle ? `Your other cook · ${esc(this.keyHint('swap'))} to swap` : esc(deviceName(c.control))}</div>`,
       )
       .join('');
@@ -380,7 +504,8 @@ export class Hud {
   }
 
   private rebuildTitle(game: Game, deviceName: (d: DeviceId | 'bot') => string): void {
-    const key = `${game.levelIndex}|${this.canPick}|${JSON.stringify(this.progress.best)}`;
+    const relaxed = this.settings.relaxed;
+    const key = `${game.levelIndex}|${this.canPick}|${relaxed}|${JSON.stringify(this.progress.best)}`;
     if (key !== this.menuKey) {
       this.menuKey = key;
       this.el.levels.innerHTML = LEVELS.map((def, k) => {
@@ -389,22 +514,23 @@ export class Hud {
           ? `<div class="chap chap-${chapter.id}"><span class="ribbon">${esc(chapter.name)}${chapter.place ? `<small>${esc(chapter.place)}</small>` : ''}</span><span class="tag">${esc(chapter.tag)}</span></div>`
           : '';
         const open = this.progress.unlocked(k);
-        const stars = this.progress.stars(k);
-        const best = this.progress.best[def.id];
+        // In relaxed mode the cards show the relaxed stars and best scores, which are kept apart.
+        const stars = this.progress.stars(k, relaxed);
+        const best = this.progress.bestOf(k, relaxed);
         const sel = k === game.levelIndex ? 'sel' : '';
         return `${head}<button class="lvl ${sel} ${open ? '' : 'locked'}" data-a="level" data-arg="${k}" ${open && this.canPick ? '' : 'disabled'}>
           <span class="num">${k + 1}</span>
           <b>${esc(def.name)}</b>
           <span class="blurb">${open ? esc(def.blurb) : '🔒 Earn a star in the kitchen before'}</span>
           <span class="stars">${starText(stars)}</span>
-          <span class="best">${best ? `Best ${best}` : ' '}</span>
+          <span class="best">${best ? `${relaxed ? 'Relaxed best' : 'Best'} ${best}` : ' '}</span>
         </button>`;
       }).join('');
     }
     const humans = game.cooks.filter((c) => c.control !== 'bot');
     this.el.joined.innerHTML = humans.length
       ? humans
-          .map((c) => `<span class="chip"><span class="dot" style="background:${hex(COOK_COLORS[c.index])}"></span>${esc(deviceName(c.control))}</span>`)
+          .map((c) => `<span class="chip">${this.mark(c.index)}${esc(deviceName(c.control))}</span>`)
           .join('') + `<span class="chip ghost">+ press a key or button to join</span>`
       : `<span class="hint">Press any key or controller button to join (up to 4 players), or just tap Start</span>`;
     const name = game.def.name;
@@ -426,20 +552,30 @@ export class Hud {
     this.el.gorder.innerHTML = r
       ? `Order ${Math.min(game.served + 1, seq.length)} of ${seq.length}: <b>${esc(r.name)}</b> ${r.parts.map((p) => ICON[p]).join(' + ')}`
       : 'Well done!';
-    const steps: Record<string, string> = {
-      take: `Walk to the ${ing} crate (follow the arrow) and press <kbd>${esc(k('grab'))}</kbd> to pick one up.`,
-      board: `Face a chopping board and press <kbd>${esc(k('grab'))}</kbd> to put it down.`,
-      chop: `Hold <kbd>${esc(k('use'))}</kbd> at the board to chop the ${ing}.`,
-      plate: `Get a plate from the stack with <kbd>${esc(k('grab'))}</kbd>, then press <kbd>${esc(k('grab'))}</kbd> at the chopped food to put them together.`,
-      serve: `Carry the plate to the green counter and press <kbd>${esc(k('grab'))}</kbd> to serve it.`,
+    // One hint at a time, naming the real buttons of the devices in play (remapped keys included).
+    const key = (a: 'grab' | 'use' | 'dash' | 'swap') => `<kbd>${esc(k(a))}</kbd>`;
+    const chop =
+      this.settings.chop === 'tap'
+        ? `Tap ${key('use')} again and again at the board to chop the ${ing}.`
+        : `Hold ${key('use')} at the board to chop the ${ing}.`;
+    const steps: Record<GuideStep, string> = {
+      move: `Walk with <b>${esc(k('move'))}</b>. Follow the yellow arrow to the ${ing} crate.`,
+      take: `Go to the ${ing} crate (follow the arrow) and press ${key('grab')} to pick one up.`,
+      board: `Face a chopping board and press ${key('grab')} to put it down.`,
+      chop,
+      plate: `Get a plate from the stack with ${key('grab')}, then press ${key('grab')} at the chopped food to put them together.`,
+      serve: `Carry the plate to the green counter and press ${key('grab')} to serve it.`,
     };
     this.el.gstep.innerHTML = steps[g.step] ?? '';
+    // From the second order on, once the basics are known, one extra tip.
     const tips = [
-      `Move with ${esc(k('move'))}. Follow the yellow arrow.`,
-      `Tip: press <kbd>${esc(k('dash'))}</kbd> to dash.`,
-      game.solo ? `Tip: press <kbd>${esc(k('swap'))}</kbd> to switch to your other cook.` : 'Tip: split the work. One chops while the other plates.',
+      '',
+      `Tip: press ${key('dash')} to dash.`,
+      game.solo ? `Tip: press ${key('swap')} to switch to your other cook.` : 'Tip: split the work. One chops while the other plates.',
     ];
-    this.el.gtip.innerHTML = tips[Math.min(game.served, tips.length - 1)];
+    const tip = tips[Math.min(game.served, tips.length - 1)];
+    this.el.gtip.innerHTML = tip;
+    this.el.gtip.classList.toggle('hidden', !tip);
   }
 
   private rebuildOver(game: Game): void {
@@ -451,14 +587,16 @@ export class Hud {
     this.el.overStars.innerHTML = [0, 1, 2]
       .map((k) => `<span class="${k < stars ? 'on' : ''}" style="animation-delay:${0.3 + k * 0.4}s">★</span>`)
       .join('');
-    const best = this.progress.best[def.id] ?? 0;
-    this.el.overText.innerHTML = `Score <b>${game.score}</b>${this.newBest ? ' · <span class="newbest">New best!</span>' : ` · best ${best}`}`;
+    const best = this.progress.bestOf(game.levelIndex, game.relaxed);
+    const kind = game.relaxed ? 'relaxed best' : 'best';
+    this.el.overText.innerHTML = `Score <b>${game.score}</b>${this.newBest ? ` · <span class="newbest">New ${kind}!</span>` : ` · ${kind} ${best}`}`;
     const next = def.stars[Math.min(2, stars)];
     if (training) this.el.overDetails.textContent = `You're ready for ${LEVELS[game.levelIndex + 1]?.name ?? 'the kitchens'}.`;
     else this.el.overDetails.textContent =
       `${game.served} served · ${game.expired} missed` +
       (game.burnt ? ` · ${game.burnt} burnt` : '') +
       (game.composted ? ` · ${game.composted} compost bag${game.composted === 1 ? '' : 's'}` : '') +
+      (game.bestCombo >= 2 ? ` · best combo ×${game.bestCombo}` : '') +
       (stars < 3 ? ` · ${next} points for ${stars + 1} star${stars ? 's' : ''}` : ' · perfect!');
     const k = game.levelIndex;
     const hasNext = k + 1 < LEVELS.length && this.progress.unlocked(k + 1);

@@ -122,7 +122,7 @@ describe('soups, burning and dishes (Soup Kitchen)', () => {
     }
     k.wait(9.1 + 12.1);
     expect(k.game.burnt).toBe(1);
-    expect(k.sounds).toContain('alarm');
+    expect(k.sounds).toContain('tick');
     k.grab(k.tile('plates'));
     k.grab(stove);
     expect(k.toast).toBe("It's burnt! Bin it");

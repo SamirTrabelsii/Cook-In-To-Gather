@@ -134,6 +134,16 @@ export class TouchPad implements VirtualPad {
     this.edges.clear();
   }
 
+  tapped(btn: 'use'): boolean {
+    return this.edges.has(btn);
+  }
+
+  /** The Chop button says how to use it: hold, or tap again and again. */
+  setChopStyle(tap: boolean): void {
+    const small = this.btns.use.querySelector('small');
+    if (small) small.textContent = tap ? 'tap tap' : 'hold';
+  }
+
   private setStick(dx: number, dy: number): void {
     const d = Math.hypot(dx, dy);
     const k = d > RADIUS ? RADIUS / d : 1;

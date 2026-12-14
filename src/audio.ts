@@ -24,6 +24,9 @@ export type SfxName =
   | 'bubble'
   | 'ding'
   | 'alarm'
+  /** Soft clock tick while food is about to burn; it comes faster as it gets closer. */
+  | 'tick'
+  | 'combo'
   | 'burnt'
   | 'ripe'
   | 'select'
@@ -280,6 +283,14 @@ export class Sfx {
         break;
       case 'alarm':
         this.tone(1250, 1250, 0.08, 'square', 0.08, pan);
+        break;
+      case 'tick':
+        // A soft wooden clock tick: small, high and short, so it warns without nagging.
+        this.wood(1700, 0.12, pan);
+        break;
+      case 'combo':
+        this.mallet(1046.5, 0.3, 0.16, 0, 0.18);
+        this.mallet(1568, 0.35, 0.14, 0, 0.25);
         break;
       case 'burnt':
         this.hiss(0.6, 900, 0.6, 0.4, pan, 0, 'lowpass', 200);

@@ -23,6 +23,10 @@ A Vite + TypeScript game using three.js and Web Audio, with no other runtime lib
   - When a move isn't allowed, `whyNot` explains it in a toast.
 - **Notifying others:** `version` goes up whenever the world changes in a way guests must hear about.
 - **Output:** sounds and particle effects go through `GameOutput`. That lets the host forward them to guests.
+- **Combo:** `serve()` raises `combo` if the last serve was less than `COMBO_WINDOW` (8 s) ago and records `lastServe` (order, cook, tile, points). Only the host breaks a combo; guests count `comboLeft` down in `coast()`. Both travel in `WorldMsg` (`cb`, `sf`), so the stamp, coins and hop show on every screen.
+- **Relaxed mode:** `game.relaxed` is set before `start()` and multiplies the round time by `RELAXED_TIME`. `Progress` keeps relaxed bests under `relaxed:<kitchen id>` in the same save key.
+- **Training guide:** `updateGuide()` works out the next hint from what is in the kitchen (`move`, `take`, `board`, `chop`, `plate`, `serve`); the HUD turns it into words with the real buttons (`hud.keyHint`).
+- **Burn badge:** `warnTexture()` draws on a canvas, but only when rendering, never in tests.
 
 ## Data tables
 
@@ -52,6 +56,17 @@ A Vite + TypeScript game using three.js and Web Audio, with no other runtime lib
   - Draws other players 100 ms in the past.
   - Applies the world with `importWorld`.
 - **Wire format** (`protocol.ts`): compact tuples. Ingredients travel as their one-letter codes.
+
+## Drawing cost
+
+- `Level.bakeStatic()` merges every mesh that never moves into one mesh per material when a kitchen loads. Items, station looks and progress bars stay separate because they move or change.
+- Each cook merges its still parts (`MERGED` in `src/cook.ts`): body and head, apron and scarf, cheeks, hat.
+
+## Input and settings
+
+- `src/input.ts` reads keyboards with the player's own key map (`setKeys`), and in tap mode turns each Chop press into a short burst (`TAP_TICKS`), so the rules and the network don't change.
+- While a key is being remapped, `input.capture` takes the next key press before the game sees it.
+- `src/progress.ts` loads settings field by field with defaults, so older saves keep working.
 
 ## Tests (`test/`)
 

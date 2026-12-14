@@ -55,6 +55,19 @@ log.sushi = await ev(`(() => { ${setup} g.loadLevel(9); g.assign('kb1'); g.assig
   const L = g.level.beltTiles.filter(t => t.j === 3).sort((a,b)=>a.i-b.i); g.putOn(L[1], g.spawn('ingredient','fish')); g.putOn(L[3], g.spawn('ingredient','cucumber'));
   g.version++; return 'ok'; })()`);
 await sleep(1500); await shot('4-sushi');
+// Game feel: a pot about to burn (warning badge), then two quick serves (stamp, coins, combo ×2, the cook's hop).
+log.feel = await ev(`(() => { ${setup} g.loadLevel(2); g.start(); g.orders = [];
+  const pot = g.level.potTiles[0].item; pot.contents = ['onion','onion','onion']; pot.cook = 1; pot.burn = 0.55; g.version++;
+  const serveTile = g.level.tiles.find(t => t.kind === 'serve');
+  window.__order = () => g.addOrder(true, 'slices');
+  window.__serve = () => { const p = g.spawn('plate', null); p.contents = ['tomato']; c.held = p;
+    c.place(serveTile.x, serveTile.z + 1); c.dirX = 0; c.dirZ = -1; c.target = serveTile; g.grab(c); return g.combo; };
+  window.__order(); window.__order(); return true; })()`);
+await sleep(600);
+await ev(`window.__serve()`);
+await sleep(1200);
+log.combo = await ev(`window.__serve()`);
+await sleep(330); await shot('6-serve');
 log.over = await ev(`(() => { const g = window.__game; g.score = 130; g.served = 6; g.expired = 1; g.burnt = 1; g.timeLeft = 0.02; return 'ok'; })()`);
 await sleep(2600); await shot('5-results');
 log.fps = await ev(`window.__perf().fps`);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ControlState, DeviceId } from './input';
 import type { Level } from './level';
 import type { Item, Tile } from './types';
@@ -28,6 +29,54 @@ const GEO = {
   hand: new THREE.SphereGeometry(0.08, 12, 8),
   marker: new THREE.RingGeometry(0.56, 0.66, 4, 1),
 };
+/** Colour-blind help: each player also has a shape (circle, square, triangle, star), in this order. */
+export const PLAYER_SHAPES = ['circle', 'square', 'triangle', 'star'] as const;
+/** The same shapes as text, for the HUD. */
+export const SHAPE_GLYPHS = ['●', '■', '▲', '★'] as const;
+
+/** Corner points of a player's shape, radius 1, pointing away from the camera. */
+function shapePoints(k: number): THREE.Vector2[] {
+  const pts: THREE.Vector2[] = [];
+  const shape = PLAYER_SHAPES[k];
+  if (shape === 'circle') for (let a = 0; a < 28; a++) pts.push(new THREE.Vector2(Math.cos((a / 28) * Math.PI * 2), Math.sin((a / 28) * Math.PI * 2)));
+  else if (shape === 'square') pts.push(new THREE.Vector2(0.82, 0.82), new THREE.Vector2(-0.82, 0.82), new THREE.Vector2(-0.82, -0.82), new THREE.Vector2(0.82, -0.82));
+  else if (shape === 'triangle') for (let a = 0; a < 3; a++) pts.push(new THREE.Vector2(Math.cos(Math.PI / 2 + (a * Math.PI * 2) / 3) * 1.12, Math.sin(Math.PI / 2 + (a * Math.PI * 2) / 3) * 1.12 - 0.12));
+  else for (let a = 0; a < 10; a++) {
+    const r = a % 2 ? 0.5 : 1.15;
+    pts.push(new THREE.Vector2(Math.cos(Math.PI / 2 + (a * Math.PI) / 5) * r, Math.sin(Math.PI / 2 + (a * Math.PI) / 5) * r));
+  }
+  return pts;
+}
+/** A flat outline of a player's shape: `size` across, `width` thick. */
+function shapeOutline(k: number, size: number, width: number): THREE.BufferGeometry {
+  const outer = shapePoints(k).map((p) => p.clone().multiplyScalar(size));
+  const inner = shapePoints(k).map((p) => p.clone().multiplyScalar(Math.max(0.1, size - width * (PLAYER_SHAPES[k] === 'star' ? 2.2 : PLAYER_SHAPES[k] === 'triangle' ? 1.9 : 1))));
+  const s = new THREE.Shape(outer);
+  s.holes.push(new THREE.Path(inner.reverse()));
+  return new THREE.ShapeGeometry(s);
+}
+/** Shape rings under the cooks' feet, and target markers in the same shape (shared by all cooks). */
+const SHAPE_RING = PLAYER_SHAPES.map((_, k) => shapeOutline(k, 0.42, 0.07));
+const SHAPE_MARKER = PLAYER_SHAPES.map((_, k) => shapeOutline(k, 0.5, 0.08));
+
+/** Place a shared geometry and return a moved copy (for merging parts that never move apart). */
+function placed(geo: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1, parent?: THREE.Matrix4): THREE.BufferGeometry {
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz));
+  if (parent) m.premultiply(parent);
+  return geo.clone().applyMatrix4(m);
+}
+/** The small chef hat is worn to one side. */
+const HAT_AT = new THREE.Matrix4().compose(new THREE.Vector3(-0.15, 1.02, -0.02), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.45)), new THREE.Vector3(1, 1, 1));
+/**
+ * Phones: the parts of a cook that never move apart are merged, one mesh per material
+ * (wooden body, painted apron + scarf + hat band, cheeks, hat). Same look, 5 fewer draw calls per cook.
+ */
+const MERGED = {
+  skin: mergeGeometries([placed(GEO.body, 0, 0.36, 0), placed(GEO.head, 0, 0.8, 0)])!,
+  paint: mergeGeometries([placed(GEO.apron, 0, 0.33, 0), placed(GEO.scarf, 0, 0.57, 0, Math.PI / 2), placed(GEO.band, 0, -0.04, 0, 0, 0, 1, 1, 1, HAT_AT)])!,
+  cheeks: mergeGeometries([placed(GEO.cheek, -0.15, 0.75, 0.22, 0, 0, 1, 0.7, 0.4), placed(GEO.cheek, 0.15, 0.75, 0.22, 0, 0, 1, 0.7, 0.4)])!,
+  hat: mergeGeometries([placed(GEO.hat, 0, 0, 0, 0, 0, 1, 1, 1, HAT_AT), placed(GEO.puff, 0, 0.12, 0, 0, 0, 1, 0.8, 1, HAT_AT)])!,
+};
 const MAT = {
   wood: new THREE.MeshStandardMaterial({ color: 0xe4be8e, roughness: 0.6 }),
   eye: new THREE.MeshStandardMaterial({ color: 0x3b2418, roughness: 0.3 }),
@@ -43,6 +92,8 @@ export class Cook {
   readonly hold = new THREE.Group();
   /** Square that shows which counter this cook is facing. */
   readonly marker: THREE.Mesh;
+  /** The player's shape on the floor around the cook (colour-blind help). */
+  readonly ring: THREE.Mesh;
   /** Preallocated input state, filled each tick. */
   readonly ctl: ControlState = { mx: 0, mz: 0, grab: false, use: false, dash: false, swap: false, ping: false };
   readonly color: number;
@@ -54,6 +105,8 @@ export class Cook {
   /** 1 → 0 bounce when picking up or putting down. */
   private squash = 0;
   private lastHeld: Item | null = null;
+  /** 1 → 0 happy hop after serving an order. */
+  private hopT = 0;
   private blinkIn = 2 + Math.random() * 3;
 
   x = 0;
@@ -92,35 +145,16 @@ export class Cook {
     const paint = new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.55, side: THREE.DoubleSide });
     const skin = MAT.wood;
 
-    const trunk = new THREE.Mesh(GEO.body, skin);
-    trunk.position.y = 0.36;
-    const head = new THREE.Mesh(GEO.head, skin);
-    head.position.y = 0.8;
-    const apron = new THREE.Mesh(GEO.apron, paint);
-    apron.position.y = 0.33;
-    const scarf = new THREE.Mesh(GEO.scarf, paint);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.57;
+    // Body and head, apron + scarf + hat band, cheeks, and the small chef hat worn to one side
+    // (so the sprout stays visible on top): each is one merged mesh.
+    const trunk = new THREE.Mesh(MERGED.skin, skin);
+    const painted = new THREE.Mesh(MERGED.paint, paint);
+    const cheeks = new THREE.Mesh(MERGED.cheeks, MAT.cheek);
+    const hat = new THREE.Mesh(MERGED.hat, MAT.hat);
     const eyeL = new THREE.Mesh(GEO.eye, MAT.eye);
     eyeL.position.set(-0.09, 0.83, 0.245);
     const eyeR = eyeL.clone();
     eyeR.position.x = 0.09;
-    const cheekL = new THREE.Mesh(GEO.cheek, MAT.cheek);
-    cheekL.scale.set(1, 0.7, 0.4);
-    cheekL.position.set(-0.15, 0.75, 0.22);
-    const cheekR = cheekL.clone();
-    cheekR.position.x = 0.15;
-    // Small chef hat worn to one side, so the sprout stays visible on top.
-    const hat = new THREE.Group();
-    const hatBase = new THREE.Mesh(GEO.hat, MAT.hat);
-    const band = new THREE.Mesh(GEO.band, paint);
-    band.position.y = -0.04;
-    const puff = new THREE.Mesh(GEO.puff, MAT.hat);
-    puff.position.y = 0.12;
-    puff.scale.set(1, 0.8, 1);
-    hat.add(hatBase, band, puff);
-    hat.position.set(-0.15, 1.02, -0.02);
-    hat.rotation.z = 0.45;
     const stem = new THREE.Mesh(GEO.stem, MAT.leaf);
     stem.position.set(0.06, 1.1, 0);
     const leafA = new THREE.Mesh(GEO.leaf, MAT.leaf);
@@ -130,7 +164,7 @@ export class Cook {
     const leafB = leafA.clone();
     leafB.position.x = 0.14;
     leafB.rotation.z = -0.5;
-    this.body.add(trunk, head, apron, scarf, eyeL, eyeR, cheekL, cheekR, hat, stem, leafA, leafB);
+    this.body.add(trunk, painted, cheeks, hat, eyeL, eyeR, stem, leafA, leafB);
     this.eyes = [eyeL, eyeR];
     this.leaves = [leafA, leafB];
 
@@ -142,12 +176,24 @@ export class Cook {
       if ((o as THREE.Mesh).isMesh) o.castShadow = true;
     });
 
-    this.marker = new THREE.Mesh(
-      GEO.marker,
-      new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }),
-    );
+    const flat = new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+    this.marker = new THREE.Mesh(GEO.marker, flat);
     this.marker.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
     this.marker.visible = false;
+    // Colour-blind help: the player's shape on the floor around the cook (hidden unless turned on).
+    this.ring = new THREE.Mesh(SHAPE_RING[index], flat);
+    this.ring.rotation.set(-Math.PI / 2, 0, Math.PI); // the triangle and star point the way the cook faces
+    this.ring.position.y = 0.025;
+    this.ring.renderOrder = 1;
+    this.ring.visible = false;
+    this.root.add(this.ring);
+  }
+
+  /** Colour-blind help on or off: a shape ring under the cook, and the target marker in the same shape. */
+  showShape(on: boolean): void {
+    this.ring.visible = on;
+    this.marker.geometry = on ? SHAPE_MARKER[this.index] : GEO.marker;
+    this.marker.rotation.z = on ? 0 : Math.PI / 4;
   }
 
   place(x: number, z: number): void {
@@ -156,6 +202,11 @@ export class Cook {
     this.vx = this.vz = 0;
     this.dirX = 0;
     this.dirZ = 1;
+  }
+
+  /** A small happy hop (only a look: it doesn't move the cook in the rules). */
+  hop(): void {
+    this.hopT = 1;
   }
 
   /** One fixed simulation tick. Returns true when a dash starts. */
@@ -282,8 +333,15 @@ export class Cook {
     }
     this.squash = Math.max(0, this.squash - dt * 5);
     const sq = Math.sin(this.squash * Math.PI) * 0.12;
-    this.body.position.y = bob;
-    this.body.scale.set((dashing ? 1.1 : 1) + sq, (dashing ? 0.88 : 1) - sq, (dashing ? 1.1 : 1) + sq);
+    // Happy hop: a quick crouch, a jump with a little stretch, and a soft landing.
+    this.hopT = Math.max(0, this.hopT - dt * 2.6);
+    const h = 1 - this.hopT;
+    const jump = this.hopT > 0 && h > 0.15 ? Math.sin(((h - 0.15) / 0.85) * Math.PI) : 0;
+    const crouch = this.hopT > 0 && h <= 0.15 ? Math.sin((h / 0.15) * Math.PI) * 0.1 : 0;
+    const hop = jump * 0.32;
+    const stretch = jump * 0.08 - crouch;
+    this.body.position.y = bob + hop;
+    this.body.scale.set((dashing ? 1.1 : 1) + sq - stretch * 0.5, (dashing ? 0.88 : 1) - sq + stretch, (dashing ? 1.1 : 1) + sq - stretch * 0.5);
     this.body.rotation.x = walk * 0.12 + (dashing ? 0.25 : 0);
 
     // Leaves sway with movement; eyes blink now and then.
@@ -309,7 +367,12 @@ export class Cook {
       this.handL.position.set(-0.33, 0.42 + bob, 0.05 + swing);
       this.handR.position.set(0.33, 0.42 + bob, 0.05 - swing);
     }
-    this.hold.position.y = 0.6 + bob;
+    this.hold.position.y = 0.6 + bob + hop;
+    if (hop > 0) {
+      // Hands up for joy.
+      this.handL.position.y += hop + jump * 0.25;
+      this.handR.position.y += hop + jump * 0.25;
+    }
   }
 }
 

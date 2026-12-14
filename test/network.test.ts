@@ -88,6 +88,50 @@ describe('network messages', () => {
     expect(guest.level.tiles[stove.index].item!.cook).toBeCloseTo(0.5, 1);
   });
 
+  test('the guest sees the combo and the last serve', () => {
+    const k = new Kitchen('first-shift');
+    const { game: guest } = newGame('first-shift');
+    const serve = () => {
+      k.chopped('tomato');
+      k.grab(k.freeCounter());
+      const spot = k.level.tiles.find((t) => t.item?.kind === 'ingredient' && t.item.chopped)!;
+      k.grab(k.tile('plates'));
+      k.grab(spot);
+      k.serve('slices');
+    };
+    serve();
+    k.wait(2);
+    serve();
+    k.wait(1);
+    serve();
+    expect(k.game.combo).toBe(3);
+    sendTo(k.game, guest);
+    expect(guest.combo).toBe(3);
+    expect(guest.comboLeft).toBeCloseTo(k.game.comboLeft, 1);
+    expect(guest.bestCombo).toBe(3);
+    expect(guest.score).toBe(k.game.score);
+    expect(guest.lastServe).toEqual(k.game.lastServe);
+    // The guest counts the combo clock down by itself between messages; the host says when it breaks.
+    guest.coast(2);
+    expect(guest.comboLeft).toBeCloseTo(k.game.comboLeft - 2, 1);
+    k.wait(9);
+    sendTo(k.game, guest);
+    expect(guest.combo).toBe(0);
+  });
+
+  test('the guest sees the same Training hint', () => {
+    const k = new Kitchen('training', ['kb1']);
+    const { game: guest } = newGame('training');
+    k.wait(0.1);
+    sendTo(k.game, guest);
+    expect(guest.guide?.step).toBe('move');
+    k.grab(k.crate('tomato'));
+    k.wait(0.1);
+    sendTo(k.game, guest);
+    expect(guest.guide).toEqual(k.game.guide);
+    expect(guest.guide?.step).toBe('board');
+  });
+
   test('messages stay small', () => {
     const k = new Kitchen('nonna');
     for (let n = 0; n < 4; n++) {

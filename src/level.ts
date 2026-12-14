@@ -1,6 +1,7 @@
 import { ING, INGREDIENT_LIST } from './ingredients';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ingredientMesh } from './items';
 import type { LevelDef } from './levels';
 import type { Ingredient, ProgressBar, Tile, TileKind } from './types';
@@ -475,6 +476,54 @@ export class Level {
     }
     this.walls();
     this.dining();
+    this.bakeStatic();
+  }
+
+  /**
+   * Phones: merge every part of the kitchen that never moves into one mesh per material.
+   * It looks exactly the same, but costs a handful of draw calls instead of hundreds.
+   * Moving parts (flames, plate stacks, plants, belt slats, progress bars, items) stay separate.
+   */
+  private bakeStatic(): void {
+    const moving = new Set<THREE.Object3D>([this.items]);
+    for (const look of this.looks.values()) {
+      for (const v of Object.values(look)) {
+        if (Array.isArray(v)) v.forEach((o) => o instanceof THREE.Object3D && moving.add(o));
+        else if (v instanceof THREE.Object3D) moving.add(v);
+      }
+    }
+    for (const t of this.tiles) if (t.bar) moving.add(t.bar.group);
+    this.group.updateMatrixWorld(true);
+    const toGroup = new THREE.Matrix4().copy(this.group.matrixWorld).invert();
+    const buckets = new Map<string, THREE.Mesh[]>();
+    const visit = (o: THREE.Object3D): void => {
+      if (moving.has(o) || !o.visible) return;
+      const m = o as THREE.Mesh;
+      if (m.isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !Array.isArray(m.material) && !m.material.transparent && m.renderOrder === 0) {
+        const geo = m.geometry;
+        const attrs = Object.keys(geo.attributes).sort().map((k) => `${k}${geo.attributes[k].itemSize}`).join(',');
+        const key = `${m.material.uuid}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${geo.index ? 'i' : 'n'}|${attrs}`;
+        let list = buckets.get(key);
+        if (!list) buckets.set(key, (list = []));
+        list.push(m);
+      }
+      for (const c of o.children) visit(c);
+    };
+    visit(this.group);
+    const m4 = new THREE.Matrix4();
+    for (const list of buckets.values()) {
+      if (list.length < 2) continue;
+      const parts = list.map((m) => m.geometry.clone().applyMatrix4(m4.multiplyMatrices(toGroup, m.matrixWorld)));
+      const merged = mergeGeometries(parts);
+      parts.forEach((p) => p.dispose());
+      if (!merged) continue;
+      const first = list[0];
+      const mesh = new THREE.Mesh(this.own(merged), first.material);
+      mesh.castShadow = first.castShadow;
+      mesh.receiveShadow = first.receiveShadow;
+      for (const m of list) m.removeFromParent();
+      this.group.add(mesh);
+    }
   }
 
   private crate(t: Tile): THREE.Group {
