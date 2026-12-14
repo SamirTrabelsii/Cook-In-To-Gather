@@ -73,6 +73,8 @@ export class Cook {
   /** 1 → 0 bounce when picking up or putting down. */
   private squash = 0;
   private lastHeld: Item | null = null;
+  /** 1 → 0 happy hop after serving an order. */
+  private hopT = 0;
   private blinkIn = 2 + Math.random() * 3;
 
   x = 0;
@@ -156,6 +158,11 @@ export class Cook {
     this.vx = this.vz = 0;
     this.dirX = 0;
     this.dirZ = 1;
+  }
+
+  /** A small happy hop (only a look: it doesn't move the cook in the rules). */
+  hop(): void {
+    this.hopT = 1;
   }
 
   /** One fixed simulation tick. Returns true when a dash starts. */
@@ -282,8 +289,15 @@ export class Cook {
     }
     this.squash = Math.max(0, this.squash - dt * 5);
     const sq = Math.sin(this.squash * Math.PI) * 0.12;
-    this.body.position.y = bob;
-    this.body.scale.set((dashing ? 1.1 : 1) + sq, (dashing ? 0.88 : 1) - sq, (dashing ? 1.1 : 1) + sq);
+    // Happy hop: a quick crouch, a jump with a little stretch, and a soft landing.
+    this.hopT = Math.max(0, this.hopT - dt * 2.6);
+    const h = 1 - this.hopT;
+    const jump = this.hopT > 0 && h > 0.15 ? Math.sin(((h - 0.15) / 0.85) * Math.PI) : 0;
+    const crouch = this.hopT > 0 && h <= 0.15 ? Math.sin((h / 0.15) * Math.PI) * 0.1 : 0;
+    const hop = jump * 0.32;
+    const stretch = jump * 0.08 - crouch;
+    this.body.position.y = bob + hop;
+    this.body.scale.set((dashing ? 1.1 : 1) + sq - stretch * 0.5, (dashing ? 0.88 : 1) - sq + stretch, (dashing ? 1.1 : 1) + sq - stretch * 0.5);
     this.body.rotation.x = walk * 0.12 + (dashing ? 0.25 : 0);
 
     // Leaves sway with movement; eyes blink now and then.
@@ -309,7 +323,12 @@ export class Cook {
       this.handL.position.set(-0.33, 0.42 + bob, 0.05 + swing);
       this.handR.position.set(0.33, 0.42 + bob, 0.05 - swing);
     }
-    this.hold.position.y = 0.6 + bob;
+    this.hold.position.y = 0.6 + bob + hop;
+    if (hop > 0) {
+      // Hands up for joy.
+      this.handL.position.y += hop + jump * 0.25;
+      this.handR.position.y += hop + jump * 0.25;
+    }
   }
 }
 

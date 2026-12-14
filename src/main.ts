@@ -5,6 +5,7 @@ import { Bench, type BenchResult } from './bench';
 import { Game, type GameOutput, type GameState } from './game';
 import { Hud, type HudAction } from './hud';
 import { Input, type ControlState, type DeviceId } from './input';
+import { COUNTER_H } from './level';
 import { LEVELS, starsFor } from './levels';
 // The online code loads only when someone hosts or joins.
 import type { NetGuest } from './net/guest';
@@ -414,6 +415,21 @@ function handleMenu(now: number): void {
   m.grab = m.back = false;
 }
 
+/** An order was served (here or, online, on the host): the cook hops and coins fly to the score. */
+let shownServe = -1;
+const SERVE_AT = new THREE.Vector3();
+function showServe(): void {
+  const s = game.lastServe;
+  if (!s || s.seq === shownServe) return;
+  shownServe = s.seq;
+  if (game.state !== 'playing') return;
+  game.cooks[s.cook]?.hop();
+  const t = game.level.tiles[s.tile];
+  if (!t) return;
+  SERVE_AT.set(t.x, COUNTER_H + 0.4, t.z).project(camera);
+  hud.coins(((SERVE_AT.x + 1) / 2) * innerWidth, ((1 - SERVE_AT.y) / 2) * innerHeight, Math.min(5, 2 + s.combo));
+}
+
 function onRoundOver(): void {
   const stars = starsFor(game.def, game.score);
   hud.newBest = progress.record(game.levelIndex, game.score) && game.score > 0;
@@ -583,6 +599,7 @@ function drawFrame(now: number): void {
   handleMenu(now);
   sfx.setMusic(game.state === 'playing' ? 'play' : 'menu', game.state === 'playing' && game.timeLeft < 30);
 
+  showServe();
   tintWeather(frameMs / 1000);
   guest?.render(frameMs / 1000);
   game.render(acc / STEP, paused ? 0 : frameMs / 1000, camera, now / 1000);

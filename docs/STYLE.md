@@ -135,6 +135,15 @@ Match `7-ingredients.webp`, using simple shapes:
   - Finished bowls (soup, ramen, pasta, rice) give off a thin wisp on counters and in hands.
   - Steam is drawn on each screen, so nothing extra goes over the network.
 - Squash and stretch is light; no screen shake.
+- Serving: the cook who served does a small happy hop (crouch, jump with hands up, soft landing).
+- Burn warning: from the warning point, a round badge pulses over the stove or oven: vermilion disc, honey rim, a birch "!" drawn as shapes. It is one sprite, so it costs one draw call while it shows. The smoke stays.
+
+## Game-feel UI (HTML over the game)
+
+- **Served stamp:** a green rubber stamp ("✓ SERVED", garden green border and text on a light paper wash, tilted −12°) lands on the ticket, then the ticket slides up and fades.
+- **Coins:** 3 to 5 small honey-wood discs (honey gradient, birch highlight, darker drop edge) pop up from the serving counter and arc to the score plaque. More coins for a longer combo.
+- **Combo chip:** under the clock on the score plaque, a garden-green chip says "Combo ×3 +10 tip" in birch, with the number in honey and a thin honey bar that empties over 8 s. It pops in and fades out when the combo breaks.
+- With reduced motion on, the coins are skipped and the stamp and ticket animations are near-instant.
 
 ## Sound
 

@@ -77,6 +77,17 @@ try {
     await sleep(5500);
     report.cooked = { host: await H.ev(`window.__game.level.potTiles[${potI}].item.look`), guest: await G.ev(`window.__game.level.potTiles[${potI}].item.look`) };
   }
+  // Two quick serves on the host (by a bot seat): the guest must show the same score and combo.
+  await H.ev(`(() => { const g = window.__game; const c = g.cooks.find(k => k.control === 'bot'); const s = g.level.tiles.find(t => t.kind === 'serve');
+    window.__serveOne = () => { g.addOrder(true, 'slices'); const p = g.spawn('plate', null); p.contents = ['tomato']; c.held = p; c.target = s; g.grab(c); return g.combo; };
+    return window.__serveOne(); })()`);
+  await sleep(1500);
+  await H.ev(`window.__serveOne()`);
+  await sleep(1500);
+  report.combo = { host: await H.ev(`window.__game.combo`), guest: await G.ev(`window.__game.combo`) };
+  report.score = { host: await H.ev(`window.__game.score`), guest: await G.ev(`window.__game.score`) };
+  report.comboLeft = { host: +(await H.ev(`window.__game.comboLeft`)).toFixed(1), guest: +(await G.ev(`window.__game.comboLeft`)).toFixed(1) };
+  report.guestComboChip = await G.ev(`document.querySelector('[data-id=combo]').classList.contains('on') ? document.querySelector('[data-id=combo]').textContent : 'hidden'`);
   report.netGuest = await G.ev(`window.__perf().net`);
   report.netHost = await H.ev(`window.__perf().net`);
   report.fps = { host: Math.round(await H.ev(`window.__perf().fps`)), guest: Math.round(await G.ev(`window.__perf().fps`)) };

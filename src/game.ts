@@ -38,6 +38,28 @@ const PING_TIME = 3;
 const KIND_CODE: ItemKind[] = ['ingredient', 'plate', 'pot', 'seed', 'can', 'pizza', 'fert', 'sushi'];
 /** Seconds of holding Chop to roll sushi on a mat. */
 const ROLL_TIME = 1.6;
+/** Orders served within this many seconds of each other build a combo, up to ×4; each step adds a tip. */
+export const COMBO_WINDOW = 8;
+export const COMBO_MAX = 4;
+export const COMBO_TIP = 5;
+/** Ticks while food is about to burn: this far apart at the warning, speeding up to the last one. */
+const TICK_SLOW = 0.7;
+const TICK_FAST = 0.14;
+
+/** The last order served, so every screen can show the stamp, the coins and the cook's hop. */
+export interface ServeEvent {
+  seq: number;
+  /** Order id (its ticket). */
+  order: number;
+  /** Index of the cook who served it. */
+  cook: number;
+  /** Serving counter tile index. */
+  tile: number;
+  /** Points earned, combo bonus included. */
+  pts: number;
+  /** Combo length after this serve (1 = no combo). */
+  combo: number;
+}
 
 /** Scratch vector for steam positions (no allocation per frame). */
 const STEAM_AT = new THREE.Vector3();
@@ -76,6 +98,14 @@ export class Game {
   burnt = 0;
   /** Fertiliser bags made from compost this round. */
   composted = 0;
+  /** Quick serves in a row (1 = a single serve, 2–4 = a combo) and seconds left to keep it going. */
+  combo = 0;
+  comboLeft = 0;
+  /** Best combo this round. */
+  bestCombo = 0;
+  lastServe: ServeEvent | null = null;
+  private serveSeq = 0;
+  private warnSprites: THREE.Sprite[] = [];
   weather: Weather = 'clear';
   weatherLeft = 0;
   private nextWeatherIn = 0;
@@ -127,6 +157,14 @@ export class Game {
       this.pingSprites.push(sp);
       scene.add(sp);
     }
+    // Burn warnings: a pulsing badge over a pot or pizza about to burn (a few at most at once).
+    for (let k = 0; k < 6; k++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true }));
+      sp.renderOrder = 19;
+      sp.visible = false;
+      this.warnSprites.push(sp);
+      scene.add(sp);
+    }
     for (let k = 0; k < 4; k++) {
       const c = new Cook(k);
       c.active = false;
@@ -166,6 +204,8 @@ export class Game {
     for (const t of this.level.canTiles) this.putOn(t, this.spawn('can', null));
     this.cooks.forEach((c, k) => c.place(...this.level.spawns[k]));
     this.score = this.served = this.expired = this.burnt = this.composted = 0;
+    this.combo = this.comboLeft = this.bestCombo = 0;
+    this.lastServe = null;
     this.weather = 'clear';
     this.weatherLeft = 0;
     this.nextWeatherIn = 28 + Math.random() * 10;
@@ -229,6 +269,8 @@ export class Game {
     this.guide = null;
     this.weather = 'clear';
     this.pings = [];
+    this.combo = this.comboLeft = 0;
+    this.lastServe = null;
     for (const c of this.cooks) {
       if (!c.idle) continue;
       c.idle = false;
@@ -398,6 +440,28 @@ export class Game {
       sp.position.set(t.x, COUNTER_H + 1.45 + Math.sin(time * 4 + k) * 0.08, t.z);
       mat.opacity = Math.min(1, p.t * 2);
     });
+    // From the burn warning on, a badge pulses over the pot or pizza, faster as it gets closer to burning.
+    let w = 0;
+    if (this.state === 'playing') {
+      for (const t of this.level.progressTiles) {
+        if (w >= this.warnSprites.length) break;
+        const it = t.item;
+        if ((t.kind !== 'stove' && t.kind !== 'oven') || !it || it.cook < 1 || it.burn <= BURN_WARN || it.burn >= 1) continue;
+        const sp = this.warnSprites[w++];
+        const mat = sp.material;
+        if (!mat.map) {
+          mat.map = warnTexture();
+          mat.needsUpdate = true;
+        }
+        const k = (it.burn - BURN_WARN) / (1 - BURN_WARN);
+        const pulse = Math.abs(Math.sin(time * (4 + k * 8)));
+        sp.visible = true;
+        sp.scale.setScalar(0.62 + pulse * 0.16);
+        sp.position.set(t.x, COUNTER_H + 1.3 + pulse * 0.05, t.z);
+        mat.opacity = 0.75 + pulse * 0.25;
+      }
+    }
+    for (; w < this.warnSprites.length; w++) this.warnSprites[w].visible = false;
     this.fx.update(dt);
   }
 
@@ -490,6 +554,7 @@ export class Game {
     if (this.state === 'playing') {
       this.weatherLeft = Math.max(0, this.weatherLeft - dt);
       this.timeLeft = Math.max(0, this.timeLeft - dt);
+      this.comboLeft = Math.max(0, this.comboLeft - dt);
       for (const o of this.orders) o.time = Math.max(0, o.time - dt);
     }
     if (this.toast) {
@@ -537,6 +602,8 @@ export class Game {
       ex: this.expired,
       bu: this.burnt,
       co: this.composted,
+      cb: [this.combo, r2(this.comboLeft), this.bestCombo],
+      sf: this.lastServe ? [this.lastServe.seq, this.lastServe.order, this.lastServe.cook, this.lastServe.tile, this.lastServe.pts, this.lastServe.combo] : null,
       we: [this.weather, r2(this.weatherLeft)],
       pg: this.pings.map((p) => [p.seq, p.tile, p.icon, p.cook]),
       tl: r2(this.timeLeft),
@@ -558,6 +625,8 @@ export class Game {
     this.expired = w.ex;
     this.burnt = w.bu;
     this.composted = w.co;
+    [this.combo, this.comboLeft, this.bestCombo] = w.cb;
+    this.lastServe = w.sf ? { seq: w.sf[0], order: w.sf[1], cook: w.sf[2], tile: w.sf[3], pts: w.sf[4], combo: w.sf[5] } : null;
     this.weather = w.we[0] as Weather;
     this.weatherLeft = w.we[1];
     const known = new Map(this.pings.map((p) => [p.seq, p]));
@@ -1168,16 +1237,23 @@ export class Game {
     if (best < 0) return this.reject(cook, 'Nobody ordered that');
     const o = this.orders[best];
     const tip = Math.round((10 * o.time) / o.total);
-    const pts = RECIPES[o.recipe].points + tip;
+    // Combo: another order within COMBO_WINDOW seconds of the last one adds a step (up to ×4), each worth a tip.
+    this.combo = this.comboLeft > 0 ? Math.min(COMBO_MAX, this.combo + 1) : 1;
+    this.comboLeft = COMBO_WINDOW;
+    this.bestCombo = Math.max(this.bestCombo, this.combo);
+    const bonus = comboBonus(this.combo);
+    const pts = RECIPES[o.recipe].points + tip + bonus;
     this.orders.splice(best, 1);
     this.score += pts;
     this.served++;
     this.version++;
+    this.lastServe = { seq: ++this.serveSeq, order: o.id, cook: cook.index, tile: t.index, pts, combo: this.combo };
     this.drop(cook, held, true);
     if (this.def.dirtyPlates && held.kind === 'plate') this.returns.push(RETURN_DELAY);
     this.play('serve', cook);
+    if (this.combo > 1) this.out.sound('combo', 0);
     this.out.burst(t.x, COUNTER_H + 0.4, t.z, 0xffd54a, 24, 2.6, 3, 0.07);
-    this.say(`Served! +${pts}${tip >= 7 ? ' Speedy!' : ''}`, true);
+    this.say(`Served! +${pts}${this.combo > 1 ? ` · Combo ×${this.combo}!` : tip >= 7 ? ' Speedy!' : ''}`, true);
     if (this.orders.length === 0) this.nextOrderIn = Math.min(this.nextOrderIn, 2);
   }
 
@@ -1210,6 +1286,15 @@ export class Game {
   private tickRound(dt: number): void {
     const tutorial = this.def.tutorialOrders;
     if (!tutorial) this.timeLeft -= dt;
+    if (this.comboLeft > 0) {
+      this.comboLeft -= dt;
+      if (this.comboLeft <= 0) {
+        // Too slow: the combo breaks.
+        this.comboLeft = 0;
+        this.combo = 0;
+        this.version++;
+      }
+    }
     if (this.def.weather) this.tickWeather(dt);
     if (this.level.beltTiles.length) this.tickBelts(dt);
     for (const t of this.level.progressTiles) {
@@ -1280,8 +1365,8 @@ export class Game {
     } else {
       pot.burn = Math.min(1, pot.burn + dt / BURN_TIME);
       if (pot.burn > BURN_WARN && timer <= 0) {
-        timer = pot.burn > 0.7 ? 0.25 : 0.5;
-        this.out.sound('alarm', pan);
+        timer = tickGap(pot.burn);
+        this.out.sound('tick', pan);
       }
       if (pot.burn >= 1) {
         refreshItemMesh(pot);
@@ -1313,8 +1398,8 @@ export class Game {
     } else {
       pz.burn = Math.min(1, pz.burn + dt / PIZZA_BURN_TIME);
       if (pz.burn > BURN_WARN && timer <= 0) {
-        timer = pz.burn > 0.7 ? 0.25 : 0.5;
-        this.out.sound('alarm', pan);
+        timer = tickGap(pz.burn);
+        this.out.sound('tick', pan);
       }
       if (pz.burn >= 1) {
         refreshItemMesh(pz);
@@ -1613,6 +1698,17 @@ export class Game {
   }
 }
 
+/** Extra tip for a combo of this length: nothing for a single serve, then COMBO_TIP more per step. */
+export function comboBonus(combo: number): number {
+  return Math.max(0, Math.min(COMBO_MAX, combo) - 1) * COMBO_TIP;
+}
+
+/** Seconds to the next warning tick: slow at the warning, fast just before the food burns. */
+export function tickGap(burn: number): number {
+  const k = Math.max(0, Math.min(1, (burn - BURN_WARN) / (1 - BURN_WARN)));
+  return TICK_SLOW + (TICK_FAST - TICK_SLOW) * k;
+}
+
 /** A chopped filling into an unrolled sushi (at most 2 kinds). */
 function canFill(roll: Item, ing: Item): boolean {
   return (
@@ -1706,6 +1802,38 @@ function canPot(pot: Item, ing: Item): boolean {
     canUse(ing.ingredient, 'pot') &&
     (pot.contents.length === 0 || (pot.contents[0] === ing.ingredient && pot.contents.length < potCapacity(pot)))
   );
+}
+
+/** Burn warning badge: a vermilion wooden disc with a honey rim and a white "!" (drawn once, browser only). */
+let warnTex: THREE.CanvasTexture | null = null;
+function warnTexture(): THREE.CanvasTexture {
+  if (warnTex) return warnTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#8d6e63';
+  g.beginPath();
+  g.arc(64, 68, 54, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#f5b041';
+  g.beginPath();
+  g.arc(64, 62, 54, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#e65100';
+  g.beginPath();
+  g.arc(64, 62, 44, 0, Math.PI * 2);
+  g.fill();
+  // The "!" is drawn as shapes, so it needs no font.
+  g.fillStyle = '#fff8e1';
+  g.beginPath();
+  g.roundRect(55, 26, 18, 46, 8);
+  g.fill();
+  g.beginPath();
+  g.arc(64, 88, 10, 0, Math.PI * 2);
+  g.fill();
+  warnTex = new THREE.CanvasTexture(c);
+  warnTex.colorSpace = THREE.SRGBColorSpace;
+  return warnTex;
 }
 
 /** Speech-bubble textures for pings, one per icon and colour. */

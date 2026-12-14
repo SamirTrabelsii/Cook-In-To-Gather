@@ -1,6 +1,6 @@
 import type { BenchResult } from './bench';
 import { COOK_COLORS } from './cook';
-import type { Game } from './game';
+import { COMBO_WINDOW, comboBonus, type Game } from './game';
 import type { DeviceId } from './input';
 import { ICON } from './ingredients';
 import { CHAPTERS, LEVELS, RECIPES, starsFor } from './levels';
@@ -40,6 +40,7 @@ const TEMPLATE = `
     <div class="score" data-id="score">0</div>
     <div class="starmeter" data-id="starmeter"></div>
     <div class="clock" data-id="clock">3:00</div>
+    <div class="combo" data-id="combo"><span data-id="comboText"></span><span class="cbar"><span data-id="comboFill"></span></span></div>
   </div>
 </div>
 <div class="netbadge hidden" data-id="badge"></div>
@@ -175,6 +176,10 @@ export class Hud {
   keyHint: (action: 'grab' | 'use' | 'dash' | 'swap' | 'move' | 'ping') => string = (a) => a;
   private lastState = '';
   private introUntil = 0;
+  private lastCombo = -1;
+  /** The serve whose ticket got its stamp already. */
+  private stampedSeq = -1;
+  private readonly calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(
     private root: HTMLElement,
@@ -282,6 +287,17 @@ export class Hud {
         .map((need) => `<span class="${game.score >= need ? 'on' : ''}" title="${need} points">★</span>`)
         .join('');
     }
+    // Combo on the score plaque: it pops in at ×2, and fades out when the combo breaks.
+    const combo = game.state === 'playing' && game.combo >= 2;
+    this.el.combo.classList.toggle('on', combo);
+    if (combo && game.combo !== this.lastCombo) {
+      this.el.comboText.innerHTML = `Combo <b>×${game.combo}</b> <small>+${comboBonus(game.combo)} tip</small>`;
+      this.el.combo.classList.remove('pop');
+      void this.el.combo.offsetWidth;
+      this.el.combo.classList.add('pop');
+    }
+    this.lastCombo = game.combo;
+    if (combo) this.el.comboFill.style.width = `${Math.max(0, Math.min(1, game.comboLeft / COMBO_WINDOW)) * 100}%`;
     const t = Math.ceil(game.timeLeft);
     this.el.clock.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     this.el.clock.classList.toggle('urgent', game.state === 'playing' && t <= 30);
@@ -305,6 +321,32 @@ export class Hud {
       te.className = 'toast';
     }
     this.el.soundlock.classList.toggle('hidden', soundOn || game.state !== 'playing');
+  }
+
+  /** Coins fly from the serving counter (screen position x, y) to the score plaque. */
+  coins(x: number, y: number, n: number): void {
+    if (this.calm) return;
+    const to = this.el.score.getBoundingClientRect();
+    const tx = to.left + to.width / 2;
+    const ty = to.top + to.height / 2;
+    for (let k = 0; k < n; k++) {
+      const c = document.createElement('div');
+      c.className = 'coin';
+      c.style.left = `${x}px`;
+      c.style.top = `${y}px`;
+      this.root.appendChild(c);
+      // Each coin pops up a little, then arcs to the plaque.
+      const sx = (k - (n - 1) / 2) * 22;
+      const anim = c.animate(
+        [
+          { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${sx}px), calc(-50% - 46px)) scale(1)`, opacity: 1, offset: 0.3 },
+          { transform: `translate(calc(-50% + ${tx - x}px), calc(-50% + ${ty - y}px)) scale(0.7)`, opacity: 0.9 },
+        ],
+        { duration: 780, delay: k * 70, easing: 'cubic-bezier(0.45, 0, 0.6, 1)', fill: 'backwards' },
+      );
+      anim.onfinish = () => c.remove();
+    }
   }
 
   showBench(results: BenchResult[] | null, status = ''): void {
@@ -332,10 +374,20 @@ export class Hud {
   private rebuild(game: Game, deviceName: (d: DeviceId | 'bot') => string): void {
     // Order cards: keep existing ones so their CSS transitions don't restart.
     const live = new Set(game.orders.map((o) => o.id));
+    const served = game.lastServe;
     for (const [id, c] of this.cards) {
       if (live.has(id)) continue;
-      c.el.remove();
       this.cards.delete(id);
+      if (served && served.order === id && served.seq !== this.stampedSeq && game.state === 'playing') {
+        // Served: a green stamp lands on the ticket, then the ticket slides away.
+        this.stampedSeq = served.seq;
+        const stamp = document.createElement('div');
+        stamp.className = 'stamp';
+        stamp.innerHTML = '<span>✓</span>Served';
+        c.el.appendChild(stamp);
+        c.el.classList.add('served');
+        setTimeout(() => c.el.remove(), this.calm ? 500 : 950);
+      } else c.el.remove();
     }
     for (const o of game.orders) {
       if (this.cards.has(o.id)) continue;
@@ -459,6 +511,7 @@ export class Hud {
       `${game.served} served · ${game.expired} missed` +
       (game.burnt ? ` · ${game.burnt} burnt` : '') +
       (game.composted ? ` · ${game.composted} compost bag${game.composted === 1 ? '' : 's'}` : '') +
+      (game.bestCombo >= 2 ? ` · best combo ×${game.bestCombo}` : '') +
       (stars < 3 ? ` · ${next} points for ${stars + 1} star${stars ? 's' : ''}` : ' · perfect!');
     const k = game.levelIndex;
     const hasNext = k + 1 < LEVELS.length && this.progress.unlocked(k + 1);

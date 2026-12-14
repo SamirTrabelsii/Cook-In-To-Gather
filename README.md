@@ -47,7 +47,7 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 - **Phones and tablets.** On a touch screen, tap Start: a floating stick appears under your left thumb and four buttons on the right, plus a pause button. The game asks for landscape, goes fullscreen and starts on medium graphics.
 
 - **Salads.** Take veg from a crate, chop it on a board, put the pieces on a plate (up to 3 kinds), serve it at a green counter.
-- **Soups.** Put 3 chopped veg of one kind in a pot on a stove. It cooks for 9 s, dings, then starts to burn 12 s later (beeping first). Pour it onto an empty plate. Bin a burnt pot to empty it.
+- **Soups.** Put 3 chopped veg of one kind in a pot on a stove. It cooks for 9 s, dings, then starts to burn 12 s later. Before it burns, a pulsing "!" badge appears over the stove and a soft tick speeds up; the smoke grows too. Pour it onto an empty plate. Bin a burnt pot to empty it.
 - **Dirty plates.** In some kitchens, served plates come back dirty to a hatch 7 s later. Drop them in the sink and hold Chop to wash (2 s each); clean ones wait on the rack.
 - **Growing.** Carrots don't come in crates. Plant a seed packet in a planter, water it with the can (3 waterings per fill, refill at a sink), harvest when ripe. Plants only grow while the soil is wet, and it dries in 12 s.
 - **Compost.** Scraps, wrong ingredients, burnt pizzas and burnt pots go in the compost bin (a full pot is emptied and stays in your hands). Every 3 scraps make a fertiliser bag worth +5 points (burnt food counts double); the bin holds 3 bags. Fertilise a planted seed and it grows twice as fast while its soil dries half as fast.
@@ -57,7 +57,8 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 - **Sushi.** Lay a nori sheet on a bamboo mat, pour a pot of cooked rice onto it, add 1 or 2 chopped fillings (salmon, cucumber), then hold Chop for 1.6 s to roll it. Sushi is served as it is, without a plate.
 - **Conveyor belts.** Anything put on a belt rides along it, one tile every 1.1 s, and waits at the end to be picked up (or is set down on the counter where the belt ends). A full belt queues up and moves together. In Sushi Train the belts are the only way across the kitchen.
 - **Ping.** Press Ping to put a bubble over what you face for 3 s, in your colour. The icon fits the spot: a tomato over the tomato crate, a drop over a dry planter, a fire over a pot about to burn.
-- **Scoring.** Each dish has a price plus a tip of up to 10 for speed. An order that runs out costs 10. Each kitchen has 3 star scores; one star opens the next kitchen. Best scores and settings are saved in the browser.
+- **Scoring.** Each dish has a price plus a tip of up to 10 for speed. An order that runs out costs 10.
+- **Combo.** Serve the next order within 8 s and you start a combo: ×2, ×3, up to ×4. Each step adds a bonus tip (+5, +10, +15). The score plaque shows the combo and a bar that empties; when it runs out the combo breaks and fades. A served ticket gets a green stamp, coins fly to the score, and the cook who served does a little hop. Each kitchen has 3 star scores; one star opens the next kitchen. Best scores and settings are saved in the browser.
 
 | Kitchen | Dishes | What's new |
 |---|---|---|
@@ -88,7 +89,8 @@ The kitchens are defined as text grids in `src/levels.ts`, so new ones are quick
 - `japan`: ramen and rice bowls, refused toppings, sushi from nori to roll, belts moving, queueing and reaching a guest
 - `garden`: compost, fertiliser, rain, heatwave, weather timing
 - `players`: pings, swapping cooks in solo, Training
-- `network`: the full world and the progress bars survive a trip to a second game, like a guest's
+- `combo`: combos build within 8 s, cap at ×4, break when too slow; the burn tick speeds up
+- `network`: the full world, the progress bars and the combo survive a trip to a second game, like a guest's
 - `levels`: every kitchen's grid, reachability (from every spawn, so split kitchens count), menu, and two minutes with bots without errors
 
 **Download.** About 220 kB compressed in total: three.js is 137 kB in its own file (cached between game updates), the game 44 kB, the Fredoka font 34 kB, and the online code (about 4 kB) loads only when someone hosts or joins.

@@ -20,6 +20,10 @@ export interface WorldMsg {
   bu: number;
   /** fertiliser bags made */
   co: number;
+  /** combo: [length (0 or 1 = none), seconds left to keep it, best this round] */
+  cb: [number, number, number];
+  /** last order served: [seq, order id, cook, serving tile, points, combo] or null */
+  sf: [number, number, number, number, number, number] | null;
   /** weather and seconds left */
   we: [string, number];
   /** pings: [seq, tile, icon, cook] */
