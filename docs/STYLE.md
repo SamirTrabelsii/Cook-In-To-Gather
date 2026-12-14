@@ -145,6 +145,14 @@ Match `7-ingredients.webp`, using simple shapes:
 - **Combo chip:** under the clock on the score plaque, a garden-green chip says "Combo ×3 +10 tip" in birch, with the number in honey and a thin honey bar that empties over 8 s. It pops in and fades out when the combo breaks.
 - With reduced motion on, the coins are skipped and the stamp and ticket animations are near-instant.
 
+## Comfort UI
+
+- **Player shapes** (colour-blind help on): circle, square, triangle, star, always in that player order. In 3D they are flat outlines in the player's colour: a ring under the cook (one extra draw call per cook, only while the setting is on) and the tile marker in front of them. In the HTML they are the glyphs ● ■ ▲ ★ in the player dot.
+- **Ticket words:** a small line in cocoa under the icons ("3 × onion", "pizza: mozzarella + tomato"); only with colour-blind help on. Urgent tickets then also get diagonal stripes on the bar and a ⏰ before the name, so the alarm does not rely on red alone.
+- **Settings card:** scrolls on short screens. A small cocoa note explains relaxed mode under its row.
+- **Key table:** one row per action, one column per keyboard. Each key is a birch "key cap" button with a wood-frame border; the one waiting for a new key turns vermilion, bobs gently and says "Press a key…". "Reset to default" is a ghost button under the table.
+- The level name says "· relaxed" during a relaxed round, and kitchen cards show relaxed stars when relaxed mode is on.
+
 ## Sound
 
 - The game's voice is a wooden toybox: a marimba (`mallet` in `src/audio.ts`) and wood blocks (`wood`), both made in code.

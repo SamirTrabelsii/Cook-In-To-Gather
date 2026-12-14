@@ -60,6 +60,13 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 - **Scoring.** Each dish has a price plus a tip of up to 10 for speed. An order that runs out costs 10.
 - **Combo.** Serve the next order within 8 s and you start a combo: ×2, ×3, up to ×4. Each step adds a bonus tip (+5, +10, +15). The score plaque shows the combo and a bar that empties; when it runs out the combo breaks and fades. A served ticket gets a green stamp, coins fly to the score, and the cook who served does a little hop. Each kitchen has 3 star scores; one star opens the next kitchen. Best scores and settings are saved in the browser.
 
+**Comfort settings** (Settings screen, saved with the other settings; old saves get the defaults):
+
+- **Colour-blind help.** Each player also gets a shape: circle, square, triangle, star. It shows on a ring under the cook, on the tile marker in front of them and on the player bar. Order tickets add the dish in words ("3 × onion", "pizza: mozzarella + tomato"), and an urgent order gets stripes and a ⏰.
+- **Keyboard keys.** Each keyboard player can change Up, Down, Left, Right, Grab, Chop, Dash and Ping: click a key, then press the new one (Esc cancels). Taking a key already in use swaps the two. "Reset to default" puts the usual keys back. Controllers keep their buttons.
+- **Relaxed mode.** Rounds last 50% longer. Relaxed stars and best scores are kept apart from normal ones, and a relaxed star also opens the next kitchen.
+- **Chop and wash.** "Hold" (the default) or "Tap again and again": each tap chops for a quarter of a second, so no one has to hold a button down.
+
 | Kitchen | Dishes | What's new |
 |---|---|---|
 | 0. Training | tomato slices, salad | guided steps, no clock |

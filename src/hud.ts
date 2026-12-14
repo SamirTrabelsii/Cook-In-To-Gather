@@ -1,8 +1,8 @@
 import type { BenchResult } from './bench';
-import { COOK_COLORS } from './cook';
+import { COOK_COLORS, SHAPE_GLYPHS } from './cook';
 import { COMBO_WINDOW, comboBonus, type Game } from './game';
-import type { DeviceId } from './input';
-import { ICON } from './ingredients';
+import { keyName, REMAP_ACTIONS, type DeviceId, type KeyAction, type Keyboard } from './input';
+import { ICON, ING_NAME } from './ingredients';
 import { CHAPTERS, LEVELS, RECIPES, starsFor } from './levels';
 import type { Progress, Settings } from './progress';
 
@@ -30,7 +30,13 @@ export type HudAction =
   | 'settings'
   | 'closeSettings'
   | 'quality'
-  | 'perf';
+  | 'perf'
+  | 'colorHelp'
+  | 'chopStyle'
+  | 'relaxed'
+  | 'keys'
+  | 'remap'
+  | 'resetKeys';
 
 const TEMPLATE = `
 <div class="top">
@@ -77,12 +83,11 @@ const TEMPLATE = `
     <details class="howto">
       <summary>How to play</summary>
       <table class="controls">
-        <tr><th></th><th>Move</th><th>Grab / drop</th><th>Chop · wash (hold)</th><th>Dash</th></tr>
-        <tr><td><b>Keyboard 1</b></td><td>W A S D</td><td>E</td><td>Q</td><td>Left Shift</td></tr>
-        <tr><td><b>Keyboard 2</b></td><td>I J K L or arrows</td><td>O or Enter</td><td>U or Right Shift</td><td>H or Right Ctrl</td></tr>
+        <thead><tr><th></th><th>Move</th><th>Grab / drop</th><th data-id="chopHead">Chop · wash (hold)</th><th>Dash</th></tr></thead>
+        <tbody data-id="kbRows"></tbody>
         <tr><td><b>Controller</b></td><td>Stick or D-pad</td><td>A / ✕</td><td>X / ▢</td><td>B / ◯</td></tr>
       </table>
-      <p class="solo"><b>Ping</b> a spot for your friends: <b>F</b> (Keyboard 1), <b>M</b> (Keyboard 2), a shoulder button on a controller, or the Ping button on touch.</p>
+      <p class="solo" data-id="pingHelp"></p>
       <p class="solo">Playing alone? You get two cooks: switch between them with <b>R</b> (Keyboard 1), <b>Y</b> (Keyboard 2), <b>Y / △</b> on a controller, or the Swap button on a touch screen.</p>
       <ul class="rules">
         <li><b>Salads:</b> take veg from a crate, chop it on a board, put it on a plate, bring the plate to a green serving counter.</li>
@@ -143,7 +148,7 @@ const TEMPLATE = `
 </div>
 
 <div class="overlay hidden" data-id="settingsBox">
-  <div class="card">
+  <div class="card settingscard">
     <h1>Settings</h1>
     <div class="settings">
       <label>Volume <input type="range" min="0" max="100" data-set="master" /></label>
@@ -151,6 +156,15 @@ const TEMPLATE = `
       <label>Sounds <input type="range" min="0" max="100" data-set="sfx" /></label>
       <label>Graphics <button class="ghost" data-a="quality" data-id="qualityBtn"></button></label>
       <label>Performance panel <button class="ghost" data-a="perf" data-id="perfBtn"></button></label>
+      <label>Colour-blind help <button class="ghost" data-a="colorHelp" data-id="colorHelpBtn"></button></label>
+      <label>Chop and wash <button class="ghost" data-a="chopStyle" data-id="chopBtn"></button></label>
+      <label>Relaxed mode <button class="ghost" data-a="relaxed" data-id="relaxedBtn"></button></label>
+      <p class="setnote">Relaxed: rounds last 50% longer, and their stars and best scores are kept apart.</p>
+      <label>Keyboard keys <button class="ghost" data-a="keys" data-id="keysBtn"></button></label>
+      <div class="keymap hidden" data-id="keysBox">
+        <table><thead><tr><th></th><th>Keyboard 1</th><th>Keyboard 2</th></tr></thead><tbody data-id="keyRows"></tbody></table>
+        <div class="keyfoot"><span data-id="keyNote">Click a key, then press the new one. Esc cancels.</span><button class="ghost" data-a="resetKeys">Reset to default</button></div>
+      </div>
     </div>
     <button class="big" data-a="closeSettings">Done</button>
   </div>
@@ -226,9 +240,55 @@ export class Hud {
   }
 
   syncSettings(): void {
-    this.el.qualityBtn.textContent = { high: 'High', medium: 'Medium', low: 'Low (fastest)' }[this.settings.quality];
-    this.el.perfBtn.textContent = this.settings.perf ? 'Shown' : 'Hidden';
-    this.el.perfbox.classList.toggle('hidden', !this.settings.perf);
+    const s = this.settings;
+    this.el.qualityBtn.textContent = { high: 'High', medium: 'Medium', low: 'Low (fastest)' }[s.quality];
+    this.el.perfBtn.textContent = s.perf ? 'Shown' : 'Hidden';
+    this.el.perfbox.classList.toggle('hidden', !s.perf);
+    this.el.colorHelpBtn.textContent = s.colorHelp ? 'On · shapes and words' : 'Off';
+    this.el.chopBtn.textContent = s.chop === 'tap' ? 'Tap again and again' : 'Hold the button';
+    this.el.relaxedBtn.textContent = s.relaxed ? 'On · 50% more time' : 'Off';
+    this.el.keysBtn.textContent = this.el.keysBox.classList.contains('hidden') ? 'Change…' : 'Hide';
+    this.root.classList.toggle('cb', s.colorHelp);
+    // Keyboard keys: one row per action, one button per keyboard.
+    const label: Record<string, string> = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', grab: 'Grab / drop', use: 'Chop · wash', dash: 'Dash', ping: 'Ping' };
+    this.el.keyRows.innerHTML = REMAP_ACTIONS.map(
+      (a, k) =>
+        `<tr><td>${label[a]}</td>` +
+        (['kb1', 'kb2'] as const)
+          .map((dev, d) => `<td><button class="key${this.capturing === d * REMAP_ACTIONS.length + k ? ' wait' : ''}" data-a="remap" data-arg="${d * REMAP_ACTIONS.length + k}">${this.capturing === d * REMAP_ACTIONS.length + k ? 'Press a key…' : esc(this.keyText(dev, a))}</button></td>`)
+          .join('') +
+        '</tr>',
+    ).join('');
+    // The "How to play" table and ping line follow the keys too.
+    const move = (dev: Keyboard) => (['up', 'left', 'down', 'right'] as const).map((a) => this.keyText(dev, a)).join(' ');
+    this.el.kbRows.innerHTML = (['kb1', 'kb2'] as const)
+      .map((dev, d) => `<tr><td><b>Keyboard ${d + 1}</b></td><td>${esc(move(dev))}</td><td>${esc(this.keyText(dev, 'grab'))}</td><td>${esc(this.keyText(dev, 'use'))}</td><td>${esc(this.keyText(dev, 'dash'))}</td></tr>`)
+      .join('');
+    this.el.chopHead.textContent = s.chop === 'tap' ? 'Chop · wash (tap)' : 'Chop · wash (hold)';
+    this.el.pingHelp.innerHTML = `<b>Ping</b> a spot for your friends: <b>${esc(this.keyText('kb1', 'ping'))}</b> (Keyboard 1), <b>${esc(this.keyText('kb2', 'ping'))}</b> (Keyboard 2), a shoulder button on a controller, or the Ping button on touch.`;
+    this.menuKey = '';
+    this.seen = -1;
+  }
+
+  /** Which key setting is waiting for a key press (-1: none). */
+  capturing = -1;
+  get keysOpen(): boolean {
+    return !this.el.keysBox.classList.contains('hidden');
+  }
+  showKeys(on: boolean): void {
+    this.el.keysBox.classList.toggle('hidden', !on);
+    this.syncSettings();
+  }
+
+  /** Names of a keyboard player's keys for an action ("O or Enter"). */
+  keyText(dev: Keyboard, a: KeyAction): string {
+    return this.settings.keys[dev][a].map(keyName).join(' or ');
+  }
+
+  /** A player's colour dot; with colour-blind help it also carries their shape. */
+  private mark(index: number): string {
+    const glyph = this.settings.colorHelp ? SHAPE_GLYPHS[index] : '';
+    return `<span class="dot${glyph ? ' shaped' : ''}" style="background:${hex(COOK_COLORS[index])}">${glyph}</span>`;
   }
 
   /** Online status: `info` goes in the start card, `badge` stays on screen during play. */
@@ -402,11 +462,23 @@ export class Hud {
             : r.kind === 'sushi'
               ? `🍣<small>${r.parts.map((i) => ICON[i]).join('')}</small>`
               : r.parts.map((i) => ICON[i]).join('');
-      el.innerHTML = `<div class="dish">${dish}</div><div class="name">${esc(r.name)}</div><div class="bar"><div class="fill"></div></div>`;
+      // Colour-blind help: what goes in, in words, so no icon has to be told apart by its colour.
+      const n = (i: keyof typeof ING_NAME) => ING_NAME[i].toLowerCase();
+      const words =
+        r.kind === 'soup'
+          ? `3 × ${n(r.parts[0])}`
+          : r.kind === 'bowl'
+            ? `${n(r.base!)} + ${r.parts.map(n).join(' + ')}`
+            : r.kind === 'sushi'
+              ? `roll: ${r.parts.map(n).join(' + ')}`
+              : r.kind === 'pizza'
+                ? `pizza: ${r.parts.map(n).join(' + ')}`
+                : r.parts.map(n).join(' + ');
+      el.innerHTML = `<div class="dish">${dish}</div><div class="words">${esc(words)}</div><div class="name">${esc(r.name)}</div><div class="bar"><div class="fill"></div></div>`;
       this.el.orders.appendChild(el);
       this.cards.set(o.id, { el, fill: el.querySelector('.fill') as HTMLElement });
     }
-    this.el.levelName.textContent = game.def.name;
+    this.el.levelName.textContent = game.relaxed ? `${game.def.name} · relaxed` : game.def.name;
     this.lastScore = -1;
     this.rebuildGuide(game);
     if (game.state !== 'playing') {
@@ -418,7 +490,7 @@ export class Hud {
       .filter((c) => c.active)
       .map(
         (c) => `<div class="player ${c.control !== 'bot' ? 'human' : ''}">
-          <span class="dot" style="background:${hex(COOK_COLORS[c.index])}"></span>
+          ${this.mark(c.index)}
           <b>P${c.index + 1}</b> ${c.idle ? `Your other cook · ${esc(this.keyHint('swap'))} to swap` : esc(deviceName(c.control))}</div>`,
       )
       .join('');
@@ -432,7 +504,8 @@ export class Hud {
   }
 
   private rebuildTitle(game: Game, deviceName: (d: DeviceId | 'bot') => string): void {
-    const key = `${game.levelIndex}|${this.canPick}|${JSON.stringify(this.progress.best)}`;
+    const relaxed = this.settings.relaxed;
+    const key = `${game.levelIndex}|${this.canPick}|${relaxed}|${JSON.stringify(this.progress.best)}`;
     if (key !== this.menuKey) {
       this.menuKey = key;
       this.el.levels.innerHTML = LEVELS.map((def, k) => {
@@ -441,22 +514,23 @@ export class Hud {
           ? `<div class="chap chap-${chapter.id}"><span class="ribbon">${esc(chapter.name)}${chapter.place ? `<small>${esc(chapter.place)}</small>` : ''}</span><span class="tag">${esc(chapter.tag)}</span></div>`
           : '';
         const open = this.progress.unlocked(k);
-        const stars = this.progress.stars(k);
-        const best = this.progress.best[def.id];
+        // In relaxed mode the cards show the relaxed stars and best scores, which are kept apart.
+        const stars = this.progress.stars(k, relaxed);
+        const best = this.progress.bestOf(k, relaxed);
         const sel = k === game.levelIndex ? 'sel' : '';
         return `${head}<button class="lvl ${sel} ${open ? '' : 'locked'}" data-a="level" data-arg="${k}" ${open && this.canPick ? '' : 'disabled'}>
           <span class="num">${k + 1}</span>
           <b>${esc(def.name)}</b>
           <span class="blurb">${open ? esc(def.blurb) : '🔒 Earn a star in the kitchen before'}</span>
           <span class="stars">${starText(stars)}</span>
-          <span class="best">${best ? `Best ${best}` : ' '}</span>
+          <span class="best">${best ? `${relaxed ? 'Relaxed best' : 'Best'} ${best}` : ' '}</span>
         </button>`;
       }).join('');
     }
     const humans = game.cooks.filter((c) => c.control !== 'bot');
     this.el.joined.innerHTML = humans.length
       ? humans
-          .map((c) => `<span class="chip"><span class="dot" style="background:${hex(COOK_COLORS[c.index])}"></span>${esc(deviceName(c.control))}</span>`)
+          .map((c) => `<span class="chip">${this.mark(c.index)}${esc(deviceName(c.control))}</span>`)
           .join('') + `<span class="chip ghost">+ press a key or button to join</span>`
       : `<span class="hint">Press any key or controller button to join (up to 4 players), or just tap Start</span>`;
     const name = game.def.name;
@@ -503,8 +577,9 @@ export class Hud {
     this.el.overStars.innerHTML = [0, 1, 2]
       .map((k) => `<span class="${k < stars ? 'on' : ''}" style="animation-delay:${0.3 + k * 0.4}s">★</span>`)
       .join('');
-    const best = this.progress.best[def.id] ?? 0;
-    this.el.overText.innerHTML = `Score <b>${game.score}</b>${this.newBest ? ' · <span class="newbest">New best!</span>' : ` · best ${best}`}`;
+    const best = this.progress.bestOf(game.levelIndex, game.relaxed);
+    const kind = game.relaxed ? 'relaxed best' : 'best';
+    this.el.overText.innerHTML = `Score <b>${game.score}</b>${this.newBest ? ` · <span class="newbest">New ${kind}!</span>` : ` · ${kind} ${best}`}`;
     const next = def.stars[Math.min(2, stars)];
     if (training) this.el.overDetails.textContent = `You're ready for ${LEVELS[game.levelIndex + 1]?.name ?? 'the kitchens'}.`;
     else this.el.overDetails.textContent =

@@ -87,6 +87,8 @@ export interface Guide {
 /** Solo players get more time per order and fewer orders. */
 const SOLO_ORDER_EVERY = 1.35;
 const SOLO_EXTRA_TIME = 20;
+/** Relaxed mode: the round lasts this many times longer. */
+export const RELAXED_TIME = 1.5;
 
 export class Game {
   state: GameState = 'title';
@@ -120,6 +122,8 @@ export class Game {
   botsEnabled = false;
   /** This round started with one player, who controls two cooks and swaps between them. */
   solo = false;
+  /** Relaxed mode (set before start): the round clock is 50% longer. */
+  relaxed = false;
   private swappedAt = -1;
   guide: Guide | null = null;
   private arrow: THREE.Mesh;
@@ -210,7 +214,7 @@ export class Game {
     this.weatherLeft = 0;
     this.nextWeatherIn = 28 + Math.random() * 10;
     this.pings = [];
-    this.timeLeft = def.time;
+    this.timeLeft = def.time * (this.relaxed ? RELAXED_TIME : 1);
     this.orders = [];
     this.orderSeq = 1;
     this.returns = [];
@@ -607,6 +611,7 @@ export class Game {
       we: [this.weather, r2(this.weatherLeft)],
       pg: this.pings.map((p) => [p.seq, p.tile, p.icon, p.cook]),
       tl: r2(this.timeLeft),
+      rx: this.relaxed ? 1 : 0,
       bots: this.botsEnabled ? 1 : 0,
       or: this.orders.map((o) => [o.id, o.recipe, r2(o.time), o.total]),
       ck: this.cooks.map((c) => [c.control, c.active ? 1 : 0, c.idle ? 1 : 0]),
@@ -632,6 +637,7 @@ export class Game {
     const known = new Map(this.pings.map((p) => [p.seq, p]));
     this.pings = w.pg.map(([seq, tile, icon, cook]) => known.get(seq) ?? { seq, tile, icon, cook, t: PING_TIME });
     this.timeLeft = w.tl;
+    this.relaxed = w.rx === 1;
     this.botsEnabled = w.bots === 1;
     this.orders = w.or.filter(([, r]) => RECIPES[r]).map(([id, recipe, time, total]) => ({ id, recipe, time, total }));
     w.ck.forEach(([control, active, idle], k) => {

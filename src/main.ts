@@ -4,7 +4,7 @@ import { Sfx } from './audio';
 import { Bench, type BenchResult } from './bench';
 import { Game, type GameOutput, type GameState } from './game';
 import { Hud, type HudAction } from './hud';
-import { Input, type ControlState, type DeviceId } from './input';
+import { defaultKeys, Input, keyName, REMAP_ACTIONS, RESERVED_KEYS, type ControlState, type DeviceId, type KeyAction, type Keyboard } from './input';
 import { COUNTER_H } from './level';
 import { LEVELS, starsFor } from './levels';
 // The online code loads only when someone hosts or joins.
@@ -139,15 +139,23 @@ function localDevices(): string[] {
   }
   return out;
 }
-const HINTS: Record<string, Record<'grab' | 'use' | 'dash' | 'swap' | 'move' | 'ping', string>> = {
-  kb1: { grab: 'E', use: 'Q', dash: 'Left Shift', swap: 'R', move: 'W A S D', ping: 'F' },
-  kb2: { grab: 'O', use: 'U', dash: 'H', swap: 'Y', move: 'the arrow keys', ping: 'M' },
+type HintAction = 'grab' | 'use' | 'dash' | 'swap' | 'move' | 'ping';
+const HINTS: Record<'pad' | 'touch', Record<HintAction, string>> = {
   pad: { grab: 'A', use: 'X', dash: 'B', swap: 'Y', move: 'the stick', ping: 'RB' },
   touch: { grab: 'Grab', use: 'Chop', dash: 'Dash', swap: 'Swap', move: 'your thumb on the left side', ping: 'Ping' },
 };
+/** The real button for an action on one device: keyboards use the player's own (maybe remapped) keys. */
+function hintFor(d: string, a: HintAction): string {
+  if (d === 'kb1' || d === 'kb2') {
+    const k = settings.keys[d];
+    if (a === 'move') return (['up', 'left', 'down', 'right'] as const).map((m) => keyName(k[m][0])).join(' ');
+    return keyName(k[a][0]);
+  }
+  return HINTS[d.startsWith('pad') ? 'pad' : 'touch'][a];
+}
 hud.keyHint = (a) => {
   const devs = localDevices();
-  const names = (devs.length ? devs : [touch.used ? 'touch' : 'kb1']).map((d) => HINTS[d.startsWith('pad') ? 'pad' : d]?.[a] ?? a);
+  const names = (devs.length ? devs : [touch.used ? 'touch' : 'kb1']).map((d) => hintFor(d, a));
   return [...new Set(names)].join(' / ');
 };
 
@@ -158,8 +166,7 @@ function deviceName(d: DeviceId | 'bot'): string {
     const kind = m[2].startsWith('pad') ? 'controller' : 'keyboard';
     return guest && Number(m[1]) === guest.id ? `You · ${kind}` : `Online friend ${m[1]} · ${kind}`;
   }
-  if (d === 'kb1') return 'Keyboard · W A S D';
-  if (d === 'kb2') return 'Keyboard · I J K L / arrows';
+  if (d === 'kb1' || d === 'kb2') return `Keyboard · ${hintFor(d, 'move')}`;
   if (d === 'touch') return 'Touch screen';
   return input.padName(d);
 }
@@ -206,6 +213,7 @@ function onAction(a: HudAction, arg?: number): void {
       hud.showSettings(true);
       break;
     case 'closeSettings':
+      cancelCapture();
       hud.showSettings(false);
       break;
     case 'quality': {
@@ -220,6 +228,31 @@ function onAction(a: HudAction, arg?: number): void {
       settings.perf = !settings.perf;
       saveSettings(settings);
       hud.syncSettings();
+      break;
+    case 'colorHelp':
+      settings.colorHelp = !settings.colorHelp;
+      applyComfort();
+      break;
+    case 'chopStyle':
+      settings.chop = settings.chop === 'hold' ? 'tap' : 'hold';
+      applyComfort();
+      break;
+    case 'relaxed':
+      // Takes effect from the next round (online, the host's setting counts).
+      settings.relaxed = !settings.relaxed;
+      applyComfort();
+      break;
+    case 'keys':
+      cancelCapture();
+      hud.showKeys(!hud.keysOpen);
+      break;
+    case 'remap':
+      if (arg !== undefined) startCapture(arg);
+      break;
+    case 'resetKeys':
+      cancelCapture();
+      settings.keys = defaultKeys();
+      applyComfort();
       break;
     case 'host':
       startHosting();
@@ -271,6 +304,47 @@ function selectLevel(k: number): boolean {
     fitCamera();
   }
   return true;
+}
+
+/** Settings that change how the game reads or shows things (not the rules): apply and save them. */
+function applyComfort(): void {
+  input.setKeys(settings.keys);
+  input.chopTap = settings.chop === 'tap';
+  touch.setChopStyle(input.chopTap);
+  for (const c of game.cooks) c.showShape(settings.colorHelp);
+  saveSettings(settings);
+  hud.syncSettings();
+  hud.invalidate();
+}
+
+/** Key remapping: the next key pressed goes to this action (Esc cancels). A key taken from another action swaps with it. */
+function startCapture(slot: number): void {
+  const dev: Keyboard = slot < REMAP_ACTIONS.length ? 'kb1' : 'kb2';
+  const action: KeyAction = REMAP_ACTIONS[slot % REMAP_ACTIONS.length];
+  hud.capturing = slot;
+  hud.syncSettings();
+  input.capture = (code) => {
+    hud.capturing = -1;
+    if (code !== 'Escape' && !RESERVED_KEYS.has(code)) {
+      const old = settings.keys[dev][action];
+      for (const kb of ['kb1', 'kb2'] as const) {
+        for (const a of Object.keys(settings.keys[kb]) as KeyAction[]) {
+          if (kb === dev && a === action) continue;
+          const list = settings.keys[kb][a];
+          if (!list.includes(code)) continue;
+          const left = list.filter((c) => c !== code);
+          // The other action keeps working: it gets this action's old key if it had no other.
+          settings.keys[kb][a] = left.length ? left : old.filter((c) => c !== code).slice(0, 1);
+        }
+      }
+      settings.keys[dev][action] = [code];
+    }
+    applyComfort();
+  };
+}
+function cancelCapture(): void {
+  input.capture = null;
+  hud.capturing = -1;
 }
 
 function setPaused(on: boolean): void {
@@ -368,6 +442,7 @@ let overAt = 0;
 
 function beginRound(): void {
   setPaused(false);
+  game.relaxed = settings.relaxed;
   game.start();
   out.sound('start', 0);
 }
@@ -432,7 +507,7 @@ function showServe(): void {
 
 function onRoundOver(): void {
   const stars = starsFor(game.def, game.score);
-  hud.newBest = progress.record(game.levelIndex, game.score) && game.score > 0;
+  hud.newBest = progress.record(game.levelIndex, game.score, game.relaxed) && game.score > 0;
   hud.invalidate();
   for (let k = 0; k < stars; k++) setTimeout(() => sfx.play('star'), 300 + k * 400);
 }
@@ -645,6 +720,7 @@ ticker.onmessage = () => {
 addEventListener('gamepadconnected', () => syncButtons());
 
 applyQuality();
+applyComfort();
 syncButtons();
 requestAnimationFrame(frame);
 

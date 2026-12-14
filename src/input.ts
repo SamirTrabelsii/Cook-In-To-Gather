@@ -17,9 +17,11 @@ export interface ControlState {
 export interface VirtualPad {
   read(out: ControlState): void;
   consumeEdges(): void;
+  /** True if that button was pressed since the last tick (for tap-to-chop). */
+  tapped?(btn: 'use'): boolean;
 }
 
-interface KeyMap {
+export interface KeyMap {
   up: string[];
   down: string[];
   left: string[];
@@ -30,10 +32,14 @@ interface KeyMap {
   swap: string[];
   ping: string[];
 }
+export type KeyAction = keyof KeyMap;
+export type Keyboard = 'kb1' | 'kb2';
+/** The actions keyboard players can remap in Settings (swap keeps its key). */
+export const REMAP_ACTIONS: KeyAction[] = ['up', 'down', 'left', 'right', 'grab', 'use', 'dash', 'ping'];
 
 // Two players can share one keyboard. Key codes are physical positions,
-// so the layout works on AZERTY and QWERTY alike.
-export const KEYMAPS: Record<'kb1' | 'kb2', KeyMap> = {
+// so the layout works on AZERTY and QWERTY alike. These are the defaults; players can remap them.
+export const KEYMAPS: Readonly<Record<Keyboard, Readonly<KeyMap>>> = {
   kb1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], grab: ['KeyE'], use: ['KeyQ'], dash: ['ShiftLeft'], swap: ['KeyR'], ping: ['KeyF'] },
   kb2: {
     up: ['KeyI', 'ArrowUp'],
@@ -48,14 +54,54 @@ export const KEYMAPS: Record<'kb1' | 'kb2', KeyMap> = {
   },
 };
 
-const OWNER = new Map<string, 'kb1' | 'kb2'>();
-for (const dev of ['kb1', 'kb2'] as const) {
-  for (const codes of Object.values(KEYMAPS[dev])) for (const c of codes) OWNER.set(c, dev);
+/** A fresh, editable copy of the default keys. */
+export function defaultKeys(): Record<Keyboard, KeyMap> {
+  const copy = (m: Readonly<KeyMap>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, [...v]])) as unknown as KeyMap;
+  return { kb1: copy(KEYMAPS.kb1), kb2: copy(KEYMAPS.kb2) };
 }
+
+const KEY_NAMES: Record<string, string> = {
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ShiftLeft: 'Left Shift',
+  ShiftRight: 'Right Shift',
+  ControlLeft: 'Left Ctrl',
+  ControlRight: 'Right Ctrl',
+  AltLeft: 'Left Alt',
+  AltRight: 'Right Alt',
+  Space: 'Space',
+  Enter: 'Enter',
+  Backspace: 'Backspace',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backslash: '\\',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Minus: '-',
+  Equal: '=',
+  Backquote: '`',
+};
+/** A readable name for a physical key code ("KeyE" → "E", "ShiftLeft" → "Left Shift"). */
+export function keyName(code: string): string {
+  if (KEY_NAMES[code]) return KEY_NAMES[code];
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit\d$/.test(code)) return code.slice(5);
+  if (/^Numpad/.test(code)) return 'Num ' + code.slice(6);
+  return code;
+}
+/** Keys a player can't take: Escape pauses and Tab moves between menu buttons. */
+export const RESERVED_KEYS = new Set(['Escape', 'Tab']);
 
 // "Standard" gamepad mapping: A/Cross, B/Circle, X/Square, D-pad.
 const PAD = { grab: 0, dash: 1, use: 2, swap: 3, ping: 5, up: 12, down: 13, left: 14, right: 15 };
 const DEAD_ZONE = 0.22;
+/** Tap-to-chop: one tap chops for this many 1/60 s ticks (a quarter of a second; about 6 taps per veg). */
+export const TAP_TICKS = 15;
 const NONE: readonly never[] = [];
 
 export class Input {
@@ -66,15 +112,31 @@ export class Input {
   private padEdges: boolean[][] = [];
   private activity = new Set<DeviceId>();
   private commands: string[] = [];
+  private maps: Record<Keyboard, KeyMap> = defaultKeys();
+  private owner = new Map<string, Keyboard>();
+  /** Tap-to-chop: ticks of chopping left from the last press, per device. */
+  private bursts = new Map<DeviceId, number>();
+  /** Chop style: false = hold the button, true = tap it repeatedly (each tap chops for a short burst). */
+  chopTap = false;
+  /** Settings is waiting for a key to assign: the next key press goes here instead of the game. */
+  capture: ((code: string) => void) | null = null;
   /** On-screen touch controls, when the device has a touch screen. */
   touch: VirtualPad | null = null;
 
   /** onGesture runs inside real key/pointer handlers: the only place browsers let audio start. */
   constructor(onGesture: () => void) {
+    this.setKeys(this.maps);
     addEventListener('keydown', (e) => {
       onGesture();
+      if (this.capture) {
+        e.preventDefault();
+        const done = this.capture;
+        this.capture = null;
+        done(e.code);
+        return;
+      }
       if (e.target instanceof HTMLInputElement) return; // typing a room code
-      const owner = OWNER.get(e.code);
+      const owner = this.owner.get(e.code);
       if (owner || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
       if (e.repeat) return;
       this.held.add(e.code);
@@ -85,6 +147,20 @@ export class Input {
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', () => this.held.clear());
     addEventListener('pointerdown', onGesture);
+  }
+
+  /** Use these keyboard layouts (from Settings). */
+  setKeys(maps: Record<Keyboard, KeyMap>): void {
+    this.maps = maps;
+    this.owner.clear();
+    for (const dev of ['kb1', 'kb2'] as const) {
+      for (const codes of Object.values(maps[dev])) for (const c of codes as string[]) this.owner.set(c, dev);
+    }
+    this.held.clear();
+  }
+
+  keys(dev: Keyboard): Readonly<KeyMap> {
+    return this.maps[dev];
   }
 
   /** Read gamepads once per frame and latch new button presses. */
@@ -117,10 +193,13 @@ export class Input {
     out.dash = false;
     out.swap = false;
     out.ping = false;
+    let useTap = false;
     if (dev === 'touch') {
       this.touch?.read(out);
+      useTap = !!this.touch?.tapped?.('use');
     } else if (dev === 'kb1' || dev === 'kb2') {
-      const m = KEYMAPS[dev];
+      const m = this.maps[dev];
+      useTap = this.pressed(m.use);
       out.mx = (this.any(m.right) ? 1 : 0) - (this.any(m.left) ? 1 : 0);
       out.mz = (this.any(m.down) ? 1 : 0) - (this.any(m.up) ? 1 : 0);
       out.grab = this.pressed(m.grab);
@@ -156,6 +235,12 @@ export class Input {
       out.swap = !!e[PAD.swap];
       out.ping = !!e[PAD.ping] || !!e[4];
       out.use = !!b[PAD.use]?.pressed;
+      useTap = !!e[PAD.use];
+    }
+    if (this.chopTap) {
+      // Tap style: each press chops for a short burst; tapping faster than that never beats holding.
+      if (useTap) this.bursts.set(dev, TAP_TICKS);
+      out.use = (this.bursts.get(dev) ?? 0) > 0;
     }
     const len = Math.hypot(out.mx, out.mz);
     if (len > 1) {
@@ -167,6 +252,10 @@ export class Input {
 
   /** Call after each simulation tick so a press counts exactly once. */
   consumeEdges(): void {
+    for (const [dev, n] of this.bursts) {
+      if (n <= 1) this.bursts.delete(dev);
+      else this.bursts.set(dev, n - 1);
+    }
     this.edges.clear();
     for (const e of this.padEdges) if (e) e.length = 0;
     this.touch?.consumeEdges();

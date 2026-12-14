@@ -29,6 +29,8 @@ export interface WorldMsg {
   /** pings: [seq, tile, icon, cook] */
   pg: [number, number, string, number][];
   tl: number;
+  /** relaxed round (50% more time; scores saved apart): 1 or 0 */
+  rx: number;
   bots: number;
   /** [id, recipe id, time left, total time] */
   or: [number, string, number, number][];
