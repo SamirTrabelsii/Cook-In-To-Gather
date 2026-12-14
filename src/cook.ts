@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ControlState, DeviceId } from './input';
 import type { Level } from './level';
 import type { Item, Tile } from './types';
@@ -27,6 +28,24 @@ const GEO = {
   leaf: new THREE.SphereGeometry(0.1, 10, 6),
   hand: new THREE.SphereGeometry(0.08, 12, 8),
   marker: new THREE.RingGeometry(0.56, 0.66, 4, 1),
+};
+/** Place a shared geometry and return a moved copy (for merging parts that never move apart). */
+function placed(geo: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1, parent?: THREE.Matrix4): THREE.BufferGeometry {
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz));
+  if (parent) m.premultiply(parent);
+  return geo.clone().applyMatrix4(m);
+}
+/** The small chef hat is worn to one side. */
+const HAT_AT = new THREE.Matrix4().compose(new THREE.Vector3(-0.15, 1.02, -0.02), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.45)), new THREE.Vector3(1, 1, 1));
+/**
+ * Phones: the parts of a cook that never move apart are merged, one mesh per material
+ * (wooden body, painted apron + scarf + hat band, cheeks, hat). Same look, 5 fewer draw calls per cook.
+ */
+const MERGED = {
+  skin: mergeGeometries([placed(GEO.body, 0, 0.36, 0), placed(GEO.head, 0, 0.8, 0)])!,
+  paint: mergeGeometries([placed(GEO.apron, 0, 0.33, 0), placed(GEO.scarf, 0, 0.57, 0, Math.PI / 2), placed(GEO.band, 0, -0.04, 0, 0, 0, 1, 1, 1, HAT_AT)])!,
+  cheeks: mergeGeometries([placed(GEO.cheek, -0.15, 0.75, 0.22, 0, 0, 1, 0.7, 0.4), placed(GEO.cheek, 0.15, 0.75, 0.22, 0, 0, 1, 0.7, 0.4)])!,
+  hat: mergeGeometries([placed(GEO.hat, 0, 0, 0, 0, 0, 1, 1, 1, HAT_AT), placed(GEO.puff, 0, 0.12, 0, 0, 0, 1, 0.8, 1, HAT_AT)])!,
 };
 const MAT = {
   wood: new THREE.MeshStandardMaterial({ color: 0xe4be8e, roughness: 0.6 }),
@@ -92,35 +111,16 @@ export class Cook {
     const paint = new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.55, side: THREE.DoubleSide });
     const skin = MAT.wood;
 
-    const trunk = new THREE.Mesh(GEO.body, skin);
-    trunk.position.y = 0.36;
-    const head = new THREE.Mesh(GEO.head, skin);
-    head.position.y = 0.8;
-    const apron = new THREE.Mesh(GEO.apron, paint);
-    apron.position.y = 0.33;
-    const scarf = new THREE.Mesh(GEO.scarf, paint);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.57;
+    // Body and head, apron + scarf + hat band, cheeks, and the small chef hat worn to one side
+    // (so the sprout stays visible on top): each is one merged mesh.
+    const trunk = new THREE.Mesh(MERGED.skin, skin);
+    const painted = new THREE.Mesh(MERGED.paint, paint);
+    const cheeks = new THREE.Mesh(MERGED.cheeks, MAT.cheek);
+    const hat = new THREE.Mesh(MERGED.hat, MAT.hat);
     const eyeL = new THREE.Mesh(GEO.eye, MAT.eye);
     eyeL.position.set(-0.09, 0.83, 0.245);
     const eyeR = eyeL.clone();
     eyeR.position.x = 0.09;
-    const cheekL = new THREE.Mesh(GEO.cheek, MAT.cheek);
-    cheekL.scale.set(1, 0.7, 0.4);
-    cheekL.position.set(-0.15, 0.75, 0.22);
-    const cheekR = cheekL.clone();
-    cheekR.position.x = 0.15;
-    // Small chef hat worn to one side, so the sprout stays visible on top.
-    const hat = new THREE.Group();
-    const hatBase = new THREE.Mesh(GEO.hat, MAT.hat);
-    const band = new THREE.Mesh(GEO.band, paint);
-    band.position.y = -0.04;
-    const puff = new THREE.Mesh(GEO.puff, MAT.hat);
-    puff.position.y = 0.12;
-    puff.scale.set(1, 0.8, 1);
-    hat.add(hatBase, band, puff);
-    hat.position.set(-0.15, 1.02, -0.02);
-    hat.rotation.z = 0.45;
     const stem = new THREE.Mesh(GEO.stem, MAT.leaf);
     stem.position.set(0.06, 1.1, 0);
     const leafA = new THREE.Mesh(GEO.leaf, MAT.leaf);
@@ -130,7 +130,7 @@ export class Cook {
     const leafB = leafA.clone();
     leafB.position.x = 0.14;
     leafB.rotation.z = -0.5;
-    this.body.add(trunk, head, apron, scarf, eyeL, eyeR, cheekL, cheekR, hat, stem, leafA, leafB);
+    this.body.add(trunk, painted, cheeks, hat, eyeL, eyeR, stem, leafA, leafB);
     this.eyes = [eyeL, eyeR];
     this.leaves = [leafA, leafB];
 

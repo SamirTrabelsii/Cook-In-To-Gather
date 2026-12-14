@@ -21,6 +21,27 @@ The owner's priorities: make the game fun and polished first; online hosting and
   - Wooden Toybox restyle: kitchen, cooks, menus, food, and the Fredoka font.
   - Finishing touches: steam over hot bowls, toy-like sounds and music (marimba, wood blocks), chapter ribbons in the kitchen select.
 
+## Phone measurements (Stage 1, 2026-12-14)
+
+How: `npm run bench:phone` opens Chrome with a phone-sized landscape screen (844 × 390, pixel ratio 3, touch) and slows the CPU down 4× (DevTools throttling). It plays the four kitchens of `npm run shots` with 4 cooks, on each graphics setting. The laptop screen ran at about 56 Hz, so 56 FPS is the top.
+
+What changed: the parts of a kitchen that never move are now merged into one mesh per material when the kitchen loads, and so are the parts of each cook (body, apron, hat). The look is identical (screenshots match pixel for pixel), but the GPU gets far fewer separate drawing jobs.
+
+| Setting | Kitchen | Draw calls before → after | FPS before → after | CPU ms before → after |
+|---|---|---|---|---|
+| High | First Shift | 371 → 153 | 55 → 56 | 10.4 → 8.1 |
+| High | Soup Kitchen | 395 → 179 | 55 → 56 | 12.0 → 10.7 |
+| High | Pizzeria | 359 → 139 | 55 → 52 | 11.0 → 11.0 |
+| High | Sushi Train | 557 → 221 | 53 → 56 | 12.5 → 8.2 |
+| Medium | Sushi Train | 557 → 221 | **46** → 56 | 15.2 → 10.4 |
+| Medium | other three | 359–395 → 139–179 | 53–55 → 55–56 | 11.3–11.5 → 9.0–9.1 |
+| Low | all four | 183–302 → 72–133 | 55–56 → 56 | 7.3–10.2 → 5.3–7.8 |
+
+- Only "medium" in Sushi Train fell under 50 FPS before. Now every kitchen stays at 52–56 on every setting.
+- "Low" was already fast (no shadows, 75 % resolution). It got cheaper too, so nothing had to be removed from it, and "high" looks the same as before.
+- Desktop benchmark (`npm run bench`, kitchen + 4 cooks): 282 → 146 draw calls, 65k triangles (unchanged), CPU 2.5 → 2.0 ms per frame.
+- The numbers move by a few FPS from run to run on a laptop. A real phone is still the real test (see Next).
+
 ## Next
 
 1. **Fourth country:** the owner hasn't decided yet. Options: Mexico, India, or another.

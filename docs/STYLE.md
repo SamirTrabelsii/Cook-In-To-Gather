@@ -145,6 +145,7 @@ Match `7-ingredients.webp`, using simple shapes:
 
 ## Phone budget
 
-- The reference kitchen with 4 cooks uses about **230 draw calls and 61k triangles**. Earlier it was 207 draw calls and 42k triangles.
+- The budget is about **230 draw calls and 61k triangles** for the reference kitchen with 4 cooks (`npm run bench`). After Stage 1 it uses **146 draw calls and 65k triangles** (the steam and toy details from the last restyle added triangles; merging still parts cut the draw calls from 282).
+- Parts that never move are merged when a kitchen loads (`bakeStatic` in `src/level.ts`), and each cook's still parts are merged too (`MERGED` in `src/cook.ts`). New static decor costs no extra draw call if it uses an existing material.
 - Report both numbers when adding visuals.
 - The game lowers resolution and shadows by itself on slow devices (`RES_STEPS` and `SHADOW_STEPS` in `src/main.ts`).

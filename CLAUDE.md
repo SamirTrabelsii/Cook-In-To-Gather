@@ -24,6 +24,7 @@ Read this file first. Details live in:
 ```powershell
 npm install
 npm run dev          # game + lobby on http://localhost:5173 (?bench runs the benchmark)
+npm run dev:lan      # same, also reachable from a phone on the same Wi-Fi
 npm run typecheck    # tsc --noEmit
 npm test             # Vitest: rules, kitchens and network in Node, about 8 s
 npm run build        # typecheck + tests + production build in dist/
@@ -37,6 +38,7 @@ npm run shots:food            # every ingredient and dish up close -> design/aft
 npm run net:soup              # two browsers online, guest at 120 ms lag / 5 % loss
 npm run net:sushi             # same, in Sushi Train (belts and the sushi mat)
 npm run bench                 # frame-rate benchmark (keep the window visible)
+npm run bench:phone           # phone-sized screen, CPU slowed 4x, 4 kitchens x 3 graphics settings
 ```
 
 Pass another output folder after `--`, for example `npm run shots -- http://localhost:5173 design/before`.

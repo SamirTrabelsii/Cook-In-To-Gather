@@ -21,10 +21,13 @@ npm run dev
 
 Open http://localhost:5173. Open http://localhost:5173/?bench to run the benchmark automatically.
 
+**Try it on your phone.** Run `npm run dev:lan` and connect the phone to the same Wi-Fi as the computer.
+On the phone, open the `Network:` address it prints (like `http://192.168.1.20:5173`).
+
 ```
 npm test          # 103 rule, kitchen and network tests, about 8 s, no browser needed
 npm run build     # type-check, tests, then the production build in dist/
-npm run shots     # screenshots in Chrome (also shots:food, net:soup, net:sushi, bench; see CLAUDE.md)
+npm run shots     # screenshots in Chrome (also shots:food, net:soup, net:sushi, bench, bench:phone; see CLAUDE.md)
 ```
 
 | | Move | Grab / drop | Chop · wash (hold) | Dash | Swap cook (solo) | Ping |

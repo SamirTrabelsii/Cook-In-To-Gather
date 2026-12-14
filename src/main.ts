@@ -18,6 +18,12 @@ import { PerfMeter, type FrameStats } from './perf';
 import { Stress } from './stress';
 import { TouchPad } from './touch';
 
+// Every script error is kept in window.__errs, so the browser tools (shots, net:soup…) can report them.
+const errs: string[] = [];
+Object.assign(window, { __errs: errs });
+addEventListener('error', (e) => errs.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
+
 const params = new URLSearchParams(location.search);
 const settings = loadSettings();
 const progress = new Progress();

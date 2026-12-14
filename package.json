@@ -15,6 +15,7 @@
     "shots": "node tools/shots.mjs",
     "shots:food": "node tools/food-shots.mjs",
     "bench": "node tools/bench.mjs",
+    "bench:phone": "node tools/phone-perf.mjs",
     "net:soup": "node tools/net-soup.mjs",
     "net:sushi": "node tools/net-sushi.mjs"
   },
