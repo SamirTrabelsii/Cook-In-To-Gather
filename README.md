@@ -124,6 +124,13 @@ Test keys (also on the performance panel):
 - Japan checks: 103 automated tests pass (23 new). Writing them found one real bug, which is fixed: a queue on a belt used to leave gaps, because the back of the line was moved first. In a two-browser online test in Sushi Train (120 ms lag, 5% loss), the guest watched a fish ride the belt smoothly to the end, and saw a half-made roll on the mat the same as the host. Timers and orders matched, 0 prediction corrections, 60 FPS on both, no errors.
 - Benchmark on battery power: the game itself stays at 60 FPS (3.1 ms CPU per frame). The extra stress stages were slower and less steady than the earlier run, which was probably on mains power.
 
+### Stage 1 checks (2026-12-14)
+
+- 121 automated tests pass (18 new: combos, the burn tick, comfort settings, old saves, Training hints, and what a guest sees).
+- `npm run shots` and `npm run shots:food`: 0 errors. The kitchens look the same as before the draw-call merge, plus the new serve effects.
+- Online soup test (120 ms lag, 5% loss): host and guest both show combo ×2 and score 65, 60 FPS on both, 0 errors.
+- Desktop benchmark: 146 draw calls (was 282), 65,174 triangles (unchanged), 2.3 ms CPU per frame. Phone numbers are in `docs/ROADMAP.md`.
+
 ## Online co-op
 
 1. One player clicks **Host a game** and gets a 5-letter room code.

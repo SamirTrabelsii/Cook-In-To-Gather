@@ -20,6 +20,12 @@ The owner's priorities: make the game fun and polished first; online hosting and
   - Renamed to *Cook'in To'gather*, with the TO + GATHER logo.
   - Wooden Toybox restyle: kitchen, cooks, menus, food, and the Fredoka font.
   - Finishing touches: steam over hot bowls, toy-like sounds and music (marimba, wood blocks), chapter ribbons in the kitchen select.
+- **Stage 1: finish and polish** (2026-12-14):
+  - Phone speed: still parts of kitchens and cooks are merged (282 → 146 draw calls), a phone benchmark (`npm run bench:phone`) and `npm run dev:lan` for testing on a phone. Numbers below.
+  - Game feel: a "served" stamp on the ticket, coins flying to the score, a happy hop, a pulsing burn badge with a soft tick that speeds up, and combos (×2 to ×4 within 8 s, +5 tip per step), shared online.
+  - Comfort settings: colour-blind help (player shapes and ticket words), keyboard key remapping with "Reset to default", relaxed mode (+50 % time, separate stars and bests), chop by holding or by tapping.
+  - Training: one hint at a time (walk, pick up, board, chop, plate, serve) with the real buttons of the device in use.
+  - Not done: chapter-card and key art, because the images are not in `design/` yet (see Next). Stars were not retuned: combos only come in short bursts, so they don't make the star scores too easy.
 
 ## Phone measurements (Stage 1, 2026-12-14)
 
@@ -46,11 +52,11 @@ What changed: the parts of a kitchen that never move are now merged into one mes
 
 1. **Fourth country:** the owner hasn't decided yet. Options: Mexico, India, or another.
 2. **A harder finale kitchen** for each country.
-3. **Style follow-ups:** these need the image files in `design/`.
+3. **Style follow-ups:** these need the image files in `design/` (skipped in Stage 1 because they are missing).
    - Put the chapter-card pictures in the chapter ribbons.
    - Use the key art behind the title screen (and on store pages later).
    - Put the kit's spec sheet text in `docs/STYLE.md` if it is generated.
-4. **Real phone test:** frame rate on a mid-range phone after the restyle (the target is a steady 60, with 30 acceptable on low quality).
+4. **Real phone test:** frame rate on a mid-range phone (the target is a steady 60, with 30 acceptable on low quality), with `npm run dev:lan`. Also listen to the burn tick on a phone speaker.
 5. **Bots cooking the new dishes:** the bots wander but don't really cook Japanese dishes yet.
 6. **Playtesting** with real players.
 
