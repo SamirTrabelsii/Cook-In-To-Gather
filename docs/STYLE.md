@@ -1,0 +1,130 @@
+# Visual identity: Wooden Toybox
+
+The look was chosen by the owner from AI-generated directions (Nano Banana). The rule: **the AI kit decides the style, the code adapts to it.** When the kit and the code disagree, follow the kit, unless it would hurt readability or phone performance. In that case, say what you simplified.
+
+Mood: tactile, miniature and chunky, like a wooden playset with painted toy figures, small gadgets and garden patches. Friendly, cosy, a little chaotic; it is about teamwork.
+
+## The kit (`design/`)
+
+| File | What it shows |
+|---|---|
+| `1-direction-board.webp` | The chosen direction: logo, kitchen scene, palette, wood swatches |
+| `2-logo.png` | Logo on light, on dark, and one-colour |
+| `3-app-icon.webp` | App icon: a Sprout with a side-worn chef hat and a spoon |
+| `4-cooks.webp` | The 4 Sprouts: front view, chopping, carrying a pot, watering |
+| `5-kitchen.webp` | A full kitchen in the style |
+| `6-ui-kit.webp` | Title, kitchen cards, tickets, score, buttons, toast, pause, results, touch controls |
+| `7-ingredients.webp` | Raw, chopped and cooked ingredients, and the finished dishes |
+| `before/`, `after/`, `compare-*.jpg` | Screenshots before and after the restyle |
+
+Still to add: the chapter cards (Home kitchen, Italy "Nonna's Garden", Japan "Sakura Terrace") and the 16:9 key art.
+
+## Palette
+
+| Name | Hex | Used for |
+|---|---|---|
+| Toybox vermilion | `#E65100` | Main buttons, "Cook'in" in the logo, urgent timers, player 1 |
+| Warm honey pine | `#F5B041` | "TO" in the logo, stars, highlights |
+| Garden green | `#2E7D32` | "GATHER" in the logo, the serving counter, success toasts |
+| Carved walnut | `#8D6E63` | Secondary buttons, chips, dark wood |
+| Toy rain blue | `#4FC3F7` | Rain, weather, water |
+| Unpainted birch | `#FFF8E1` | Panels, paper, counter tops |
+| Pale balsa | `#D7CCC8` | Disabled and locked |
+| Ink (text) | `#4E342E` | Text on light panels |
+
+They are CSS variables in `src/style.css` (`--vermilion`, `--honey`, `--green`, `--walnut`, `--rain`, `--birch`, `--balsa`, `--ink`, `--frame`, `--pine`).
+
+**Player colours** (`COOK_COLORS` in `src/cook.ts`): vermilion `#E8632B`, blue `#3FA9E8`, honey `#F2B23A`, plum `#9B6BD6`. The kit used green for player 4. Plum was picked instead, because green is already the leaves, the serving counter and the Greenhouse floor.
+
+## Typography
+
+- **Fredoka** (weights 400–700) for everything: logo, headings, body, numbers, buttons. It ships in `src/fonts/` (SIL Open Font License). Never load it from Google.
+- Emoji icons (🍅 🥬) use the system emoji font.
+
+## Logo
+
+- Three words on two lines. "Cook'in" sits small on top in vermilion; below it, "TO" in honey and "GATHER" in green.
+- All letters are chunky and painted, with a thick birch outline and a darker drop edge.
+- A green sprout leaf takes the place of the apostrophe and joins TO to GATHER.
+- On the title screen, TO and GATHER slide in from the sides and meet, then the leaf pops in. This is turned off when the player asks for reduced motion.
+
+## UI rules
+
+- **Panels:** birch with a 6 px honey-wood frame, an inner highlight, and a walnut drop edge.
+- **Buttons:** painted wood with a thick bottom edge.
+  - Hover makes them brighter. Pressed moves them down 4 px.
+  - Disabled ones are balsa grey.
+  - Vermilion is for the main action, walnut for the others.
+- **Order tickets:** paper slips (`#FFFDF6`) clipped on with a small wooden peg, tilted slightly one way or the other. The timer bar is green, turning vermilion when urgent.
+- **Score:** a wooden plaque.
+- **Touch controls:** round wooden buttons. The main action button is vermilion.
+
+## 3D art direction
+
+- **Shapes:** chunky blocks with small bevels. Use `RoundedBoxGeometry` with **1 segment**; 2 segments costs 3× the triangles. Low-poly trees and bushes, flat-shaded.
+- **Materials:** matte `MeshStandardMaterial`.
+  - Painted wood uses the shared grain `DataTexture` in `src/level.ts` (64×64, made in code) multiplied with the colour.
+  - No image textures.
+- **Kitchen colours:**
+  - Counters: honey and walnut bodies, birch tops.
+  - Floor: honey planks a step darker than the tops, so stations stand out.
+  - Serving counter: garden green.
+  - Walls: cream plaster with honey-wood caps.
+- **Floor by chapter:**
+  - Home: honey planks.
+  - Greenhouse: green.
+  - Italy: terracotta.
+  - Japan: wooden deck.
+- **Around the kitchen:** a lawn, a picket fence, raised garden beds and low-poly trees.
+- **Lighting:** warm late-morning sun (`#FFE6C4`) with soft shadows, a sky-and-grass hemisphere light, and a sky background `#CFE9F2`.
+- **Camera:** front-facing and raised. The kit's turned isometric view was not used: it would change how the controls feel, and walls would hide the cooks.
+
+## Sprout cooks
+
+- **Body:** a pale wood peg toy (`#E4BE8E`) with a capsule body, a round head, dark eyes and rosy cheeks.
+- **Head:** a green sprout (stem and two leaves) always visible on top. A small chef hat is worn to one side.
+- **Player colour:** on the wrap-around apron, the scarf and the hat band, so it reads from every side and from above.
+- **Animation:** bouncy squash and stretch when picking up and putting down, leaves sway when walking, blinking, dozing when waiting.
+
+## Food and dishes
+
+Match `7-ingredients.webp`, using simple shapes:
+
+- **Raw ingredients:**
+  - Tomato with a leafy green star on top.
+  - Cabbage with darker outer leaves.
+  - Golden onion.
+  - Fat carrot with leaves.
+  - Mozzarella ball with a wedge.
+  - Pile of penne.
+  - Noodle nest.
+  - Burlap rice sack with white rice showing.
+  - Striped salmon fillet.
+  - Light brown egg.
+  - Stack of nori sheets.
+- **Chopped:**
+  - Tomato slices.
+  - Diced onion cubes.
+  - Shredded mozzarella sticks.
+  - Carrot and cucumber discs.
+  - Striped salmon slices.
+  - Egg halves.
+- **Dishes:**
+  - Salad on a cream plate with a honey rim.
+  - Soup, ramen and rice bowl in **wooden bowls** with no plate. Soup has a wooden spoon; ramen has a standing nori sheet.
+  - Pasta in a **white china** bowl with penne and red sauce.
+  - Pizza with sauce, tomato slices, mozzarella and basil.
+  - Sushi: maki pieces on a wooden board.
+- **Tools:** copper pots, a brass watering can.
+- **Not done yet:** cooked versions of single ingredients (fried egg, grilled salmon), because the game has no cooking step for them. Steam above soups and ramen is also missing.
+
+## Effects
+
+- Particles: small, chunky bursts (chop bits, steam, sparkles), drawn as instances.
+- Squash and stretch is light; no screen shake.
+
+## Phone budget
+
+- The reference kitchen with 4 cooks uses about **230 draw calls and 61k triangles**. Earlier it was 207 draw calls and 42k triangles.
+- Report both numbers when adding visuals.
+- The game lowers resolution and shadows by itself on slow devices (`RES_STEPS` and `SHADOW_STEPS` in `src/main.ts`).

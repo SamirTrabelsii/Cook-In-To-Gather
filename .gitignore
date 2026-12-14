@@ -1,0 +1,13 @@
+# Dependencies and builds
+node_modules/
+dist/
+
+# Local tool settings and logs
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db
+
+# Local environment files
+.env
+.env.*

@@ -1,0 +1,32 @@
+{
+  "name": "cook-in-to-gather",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "dev:lan": "vite --port 5173 --strictPort --host",
+    "lobby": "node server/signal.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vitest run && vite build",
+    "preview": "vite preview --port 4173",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "shots": "node tools/shots.mjs",
+    "shots:food": "node tools/food-shots.mjs",
+    "bench": "node tools/bench.mjs",
+    "net:soup": "node tools/net-soup.mjs",
+    "net:sushi": "node tools/net-sushi.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

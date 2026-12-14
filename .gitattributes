@@ -1,0 +1,6 @@
+# Keep line endings consistent (LF) for every editor and AI tool.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary

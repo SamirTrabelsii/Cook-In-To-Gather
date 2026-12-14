@@ -1,0 +1,100 @@
+import { describe, expect, test } from 'vitest';
+import type { Game } from '../src/game';
+import { ICON } from '../src/ingredients';
+import { ingCode, ingFromCode } from '../src/net/protocol';
+import type { Ingredient } from '../src/types';
+import { Kitchen, newGame } from './harness';
+
+/** What a player can see on every tile: the item and its state, plants, counters. */
+function view(game: Game): string[] {
+  return game.level.tiles.map((t) => {
+    const it = t.item;
+    const item = it ? `${it.kind}:${it.ingredient ?? ''}:${it.contents.join('+')}:${it.soup ?? ''}:${it.chopped}:${it.dirty}` : '';
+    const p = t.plant;
+    return `${t.index}|${item}|${p ? `${p.ing}:${p.growth.toFixed(2)}:${p.water.toFixed(2)}:${p.fert}` : ''}|${t.count}|${t.clean}|${t.progress.toFixed(2)}`;
+  });
+}
+
+/** Send the host's state to a fresh guest game through JSON, like the data channel does. */
+function sendTo(host: Game, guest: Game): void {
+  guest.importWorld(JSON.parse(JSON.stringify(host.exportWorld())));
+  guest.applyProgress(JSON.parse(JSON.stringify(host.progressWire())));
+}
+
+describe('network messages', () => {
+  test('every ingredient has its own one-letter code that round-trips', () => {
+    const all = Object.keys(ICON) as Ingredient[];
+    const codes = all.map(ingCode);
+    expect(new Set(codes).size).toBe(all.length);
+    for (const c of codes) expect(c).toHaveLength(1);
+    for (const ing of all) expect(ingFromCode(ingCode(ing))).toBe(ing);
+  });
+
+  test('a busy Italian kitchen looks the same on the guest', () => {
+    const k = new Kitchen('nonna');
+    const host = k.game;
+    // Pizza in the oven, pasta boiling, a plate of pasta, compost, plants, weather, pings.
+    const board = k.tiles('board')[0];
+    k.grab(k.crate('dough'));
+    k.grab(board);
+    k.hold(board, 1.5);
+    k.chopped('tomato', k.tiles('board')[1]);
+    k.grab(board);
+    k.grab(board);
+    k.grab(k.tile('oven'));
+    k.grab(k.crate('pasta'));
+    k.grab(k.tile('stove', (t) => !!t.item));
+    k.wait(3);
+    const [a, b] = k.tiles('planter');
+    k.grab(k.tile('seeds'));
+    k.grab(a);
+    a.plant!.water = 0.6;
+    a.plant!.fert = true;
+    k.ripe('basil', b);
+    const bin = k.tile('compost');
+    for (let n = 0; n < 4; n++) {
+      k.grab(k.crate('cheese'));
+      k.grab(bin);
+    }
+    k.weather('heat');
+    k.stand(a);
+    k.ping();
+    k.grab(k.tile('plates'));
+    k.grab(k.freeCounter());
+
+    const { game: guest } = newGame('nonna');
+    sendTo(host, guest);
+    expect(view(guest)).toEqual(view(host));
+    expect(guest.weather).toBe('heat');
+    expect(guest.composted).toBe(1);
+    expect(guest.score).toBe(host.score);
+    expect(guest.pings.map((p) => [p.icon, p.tile])).toEqual(host.pings.map((p) => [p.icon, p.tile]));
+    const oven = k.tile('oven').index;
+    expect(guest.level.tiles[oven].item!.cook).toBeCloseTo(host.level.tiles[oven].item!.cook, 2);
+    expect(guest.orders).toEqual(host.orders.map((o) => ({ ...o, time: expect.closeTo(o.time, 1) })));
+  });
+
+  test('progress bars keep up between full world messages', () => {
+    const k = new Kitchen('soup-kitchen');
+    const { game: guest } = newGame('soup-kitchen');
+    const stove = k.tile('stove', (t) => !!t.item);
+    for (let n = 0; n < 3; n++) {
+      k.chopped('onion');
+      k.grab(stove);
+    }
+    sendTo(k.game, guest);
+    k.wait(4.5);
+    guest.applyProgress(JSON.parse(JSON.stringify(k.game.progressWire())));
+    expect(guest.level.tiles[stove.index].item!.cook).toBeCloseTo(0.5, 1);
+  });
+
+  test('messages stay small', () => {
+    const k = new Kitchen('nonna');
+    for (let n = 0; n < 4; n++) {
+      k.chopped('tomato');
+      k.grab(k.freeCounter());
+    }
+    expect(JSON.stringify(k.game.exportWorld()).length).toBeLessThan(2500);
+    expect(JSON.stringify(k.game.progressWire()).length).toBeLessThan(200);
+  });
+});
