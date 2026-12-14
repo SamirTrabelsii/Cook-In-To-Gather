@@ -67,7 +67,10 @@ const TUNE: [number, number, number, number][] = [
 ];
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
-/** Every sound and the music are synthesised with Web Audio, so there is nothing to download. */
+/**
+ * Every sound and the music are synthesised with Web Audio, so there is nothing to download.
+ * The voice of the game is a wooden toybox: marimba (`mallet`) and wood blocks (`wood`).
+ */
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -163,23 +166,23 @@ export class Sfx {
     const chord = CHORDS[bar];
     const bus = this.musicBus!;
     const at = t - this.ctx!.currentTime;
+    // A little toy band: marimba, wood blocks, a shaker and a soft plucked bass.
     if (this.mode === 'menu') {
-      if (s === 0) for (const m of chord) this.tone(hz(m), hz(m), len * 15, 'sine', 0.05, 0, at, bus, 0.3);
-      if (s % 4 === 0) this.tone(hz(chord[(s >> 2) % 3] + 12), 0, len * 3, 'triangle', 0.05, (s / 8 - 1) * 0.4, at, bus);
+      if (s % 4 === 0) this.mallet(hz(chord[(s >> 2) % 3] + 12), len * 6, 0.12, (s / 8 - 1) * 0.4, at, bus);
       if (s === 0) this.tone(hz(chord[0] - 24), 0, len * 14, 'sine', 0.12, 0, at, bus, 0.05);
+      if (s === 10) this.mallet(hz(chord[2] + 12), len * 5, 0.08, 0.3, at, bus);
       return;
     }
-    // Kick on the beat, hats on the off-beats, bass, a plucked arpeggio and the tune.
-    if (s % 4 === 0) this.tone(130, 42, 0.14, 'sine', 0.38, 0, at, bus);
-    if (s % 4 === 2) this.hiss(0.04, 8000, 1, 0.06, 0.2, at, 'highpass', 8000, bus);
-    if (s === 4 || s === 12) this.hiss(0.09, 1800, 0.8, 0.09, 0, at, 'bandpass', 1800, bus);
-    if (s === 0 || s === 6 || s === 8 || s === 14) this.tone(hz(chord[0] - 24), 0, len * 1.6, 'triangle', 0.32, 0, at, bus);
+    if (s % 4 === 0) this.wood(150, 0.3, 0, at, bus);
+    if (s % 2 === 1) this.hiss(0.035, 6500, 1.2, 0.035, 0.25, at, 'bandpass', 6500, bus);
+    if (s === 4 || s === 12) this.wood(820, 0.16, -0.15, at, bus);
+    if (s === 0 || s === 6 || s === 8 || s === 14) this.tone(hz(chord[0] - 24), 0, len * 1.6, 'triangle', 0.3, 0, at, bus);
     if (s % 2 === 0) {
       const m = chord[[0, 1, 2, 1][(s >> 1) % 4]] + 12;
-      this.tone(hz(m), 0, len * 0.9, 'square', 0.028, s % 4 === 0 ? -0.35 : 0.35, at, bus);
+      this.mallet(hz(m), len * 2.2, 0.05, s % 4 === 0 ? -0.35 : 0.35, at, bus);
     }
     for (const [b, st, note, l] of TUNE) {
-      if (b === bar && st === s) this.tone(hz(note), 0, len * l * 0.95, 'triangle', 0.075, 0, at, bus, 0.01);
+      if (b === bar && st === s) this.mallet(hz(note), len * Math.max(3, l * 1.5), 0.11, 0, at, bus);
     }
   }
 
@@ -188,50 +191,51 @@ export class Sfx {
     this.played++;
     switch (name) {
       case 'pickup':
-        this.tone(520, 880, 0.09, 'triangle', 0.35, pan);
+        this.wood(950, 0.32, pan);
+        this.mallet(1318.5, 0.18, 0.12, pan, 0.03);
         break;
       case 'drop':
-        this.tone(300, 150, 0.1, 'sine', 0.5, pan);
-        this.hiss(0.05, 900, 1, 0.15, pan);
+        this.wood(330, 0.35, pan);
         break;
       case 'chop':
-        this.hiss(0.045, 3200, 6, 0.6, pan);
-        this.tone(1800, 1200, 0.03, 'square', 0.05, pan);
+        // A knife on a wooden board: a short knock plus a crisp click.
+        this.wood(520, 0.17, pan);
+        this.hiss(0.03, 3000, 4, 0.15, pan);
         break;
       case 'chopDone':
-        this.tone(660, 990, 0.12, 'triangle', 0.3, pan);
-        this.tone(990, 1320, 0.14, 'triangle', 0.3, pan, 0.08);
+        this.mallet(1318.5, 0.25, 0.22, pan);
+        this.mallet(1760, 0.3, 0.2, pan, 0.08);
         break;
       case 'serve':
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => this.tone(f, f, 0.16, 'triangle', 0.3, pan, k * 0.07));
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => this.mallet(f, 0.45, 0.26, pan, k * 0.07));
         break;
       case 'wrong':
-        this.tone(190, 150, 0.16, 'square', 0.12, pan);
-        this.tone(150, 120, 0.18, 'square', 0.12, pan, 0.1);
+        this.wood(220, 0.24, pan);
+        this.wood(175, 0.24, pan, 0.11);
         break;
       case 'dash':
         this.hiss(0.18, 500, 1.2, 0.35, pan, 0, 'bandpass', 2600);
         break;
       case 'order':
-        this.tone(1318.5, 1318.5, 0.5, 'sine', 0.18, 0);
-        this.tone(1975.5, 1975.5, 0.4, 'sine', 0.07, 0);
+        this.mallet(1318.5, 0.6, 0.18, 0);
+        this.mallet(1975.5, 0.5, 0.08, 0, 0.06);
         break;
       case 'expire':
-        this.tone(440, 220, 0.4, 'sawtooth', 0.12, 0);
+        [440, 349.23, 293.66].forEach((f, k) => this.mallet(f, 0.4, 0.2, 0, k * 0.1));
         break;
       case 'join':
-        this.tone(392, 784, 0.15, 'triangle', 0.3, pan);
-        this.tone(587, 1175, 0.15, 'triangle', 0.2, pan, 0.09);
+        this.mallet(392, 0.3, 0.25, pan);
+        this.mallet(587.33, 0.4, 0.22, pan, 0.09);
         break;
       case 'bin':
         this.hiss(0.14, 500, 0.8, 0.4, pan, 0, 'lowpass');
         this.tone(200, 90, 0.14, 'sine', 0.35, pan);
         break;
       case 'start':
-        [392, 523.25, 659.25, 783.99].forEach((f, k) => this.tone(f, f, 0.14, 'square', 0.08, 0, k * 0.09));
+        [392, 523.25, 659.25, 783.99].forEach((f, k) => this.mallet(f, 0.4, 0.22, 0, k * 0.09));
         break;
       case 'end':
-        [783.99, 659.25, 523.25, 392].forEach((f, k) => this.tone(f, f, 0.2, 'square', 0.08, 0, k * 0.12));
+        [783.99, 659.25, 523.25, 392].forEach((f, k) => this.mallet(f, 0.5, 0.22, 0, k * 0.12));
         break;
       case 'clank':
         this.tone(900, 700, 0.12, 'square', 0.08, pan);
@@ -252,7 +256,8 @@ export class Sfx {
         this.tone(660, 990, 0.12, 'triangle', 0.25, pan, 0.1);
         break;
       case 'plop':
-        this.tone(500, 160, 0.12, 'sine', 0.5, pan);
+        this.wood(260, 0.3, pan);
+        this.tone(500, 200, 0.1, 'sine', 0.3, pan);
         break;
       case 'pour':
         this.hiss(0.35, 700, 1.2, 0.35, pan, 0, 'bandpass', 1400);
@@ -281,14 +286,15 @@ export class Sfx {
         this.tone(220, 110, 0.5, 'sawtooth', 0.1, pan);
         break;
       case 'ripe':
-        [784, 988, 1175].forEach((f, k) => this.tone(f, f, 0.12, 'triangle', 0.18, pan, k * 0.06));
+        [784, 988, 1175].forEach((f, k) => this.mallet(f, 0.35, 0.18, pan, k * 0.06));
         break;
       case 'select':
-        this.tone(700, 900, 0.06, 'triangle', 0.25, 0);
+        this.wood(1100, 0.2, 0);
         break;
       case 'ping':
-        this.tone(1320, 1320, 0.07, 'sine', 0.22, pan);
-        this.tone(1760, 1760, 0.1, 'sine', 0.18, pan, 0.07);
+        // Two temple-block taps.
+        this.wood(1050, 0.28, pan);
+        this.wood(1400, 0.24, pan, 0.08);
         break;
       case 'rain':
         this.hiss(2.2, 2400, 0.5, 0.18, 0, 0, 'lowpass', 1200);
@@ -299,14 +305,26 @@ export class Sfx {
         this.tone(330, 660, 0.7, 'triangle', 0.1, 0, 0.12);
         break;
       case 'swap':
-        this.tone(880, 440, 0.08, 'triangle', 0.25, pan);
-        this.tone(440, 1320, 0.14, 'triangle', 0.22, pan, 0.07);
+        this.mallet(880, 0.2, 0.2, pan);
+        this.mallet(1318.5, 0.3, 0.2, pan, 0.07);
         break;
       case 'star':
-        this.tone(988, 1976, 0.25, 'triangle', 0.3, 0);
-        this.tone(1319, 2637, 0.3, 'sine', 0.12, 0, 0.05);
+        this.mallet(1975.5, 0.6, 0.28, 0);
+        this.mallet(2637, 0.5, 0.12, 0, 0.05);
         break;
     }
+  }
+
+  /** Marimba-like mallet note: a sine plus its bright 4th-partial overtone, quick attack, natural decay. */
+  private mallet(f: number, dur: number, vol: number, pan: number, delay = 0, bus?: AudioNode): void {
+    this.tone(f, 0, dur, 'sine', vol, pan, delay, bus, 0.003);
+    this.tone(f * 3.93, 0, Math.min(0.12, dur * 0.3), 'sine', vol * 0.22, pan, delay, bus, 0.002);
+  }
+
+  /** Hollow wooden knock (wood block, toy drum): a falling sine plus a short click of noise. */
+  private wood(f: number, vol: number, pan: number, delay = 0, bus?: AudioNode): void {
+    this.tone(f, f * 0.72, 0.07, 'sine', vol, pan, delay, bus, 0.002);
+    this.hiss(0.02, f * 2.2, 3, vol * 0.35, pan, delay, 'bandpass', f * 2.2, bus);
   }
 
   private out(pan: number, bus: AudioNode): AudioNode {

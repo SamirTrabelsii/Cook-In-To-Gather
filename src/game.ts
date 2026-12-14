@@ -39,6 +39,9 @@ const KIND_CODE: ItemKind[] = ['ingredient', 'plate', 'pot', 'seed', 'can', 'piz
 /** Seconds of holding Chop to roll sushi on a mat. */
 const ROLL_TIME = 1.6;
 
+/** Scratch vector for steam positions (no allocation per frame). */
+const STEAM_AT = new THREE.Vector3();
+
 export type Weather = 'clear' | 'rain' | 'heat';
 export interface Ping {
   seq: number;
@@ -343,6 +346,16 @@ export class Game {
       it.mesh.scale.setScalar(1 + 0.35 * Math.sin(it.pop * Math.PI));
     }
     for (const t of this.level.progressTiles) this.renderStation(t, camera, time, puff);
+    // Finished bowls (soup, ramen, pasta, rice) give off a soft wisp of steam, on counters and in hands.
+    if (puff) {
+      const wisp = (it: Item | null): void => {
+        if (!it || it.kind !== 'plate' || !it.soup || it.dirty || Math.random() > 0.25) return;
+        it.mesh.getWorldPosition(STEAM_AT);
+        this.fx.burst(STEAM_AT.x, STEAM_AT.y + 0.22, STEAM_AT.z, 0xffffff, 1, 0.08, 0.45, 0.028, -0.5);
+      };
+      for (const t of this.level.tiles) wisp(t.item);
+      for (const c of this.cooks) if (c.active) wisp(c.held);
+    }
     const gt = this.guide && this.state === 'playing' ? this.level.tiles[this.guide.target] : undefined;
     this.arrow.visible = !!gt;
     if (gt) {

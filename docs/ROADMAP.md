@@ -19,15 +19,15 @@ The owner's priorities: make the game fun and polished first; online hosting and
 - **Name and look:**
   - Renamed to *Cook'in To'gather*, with the TO + GATHER logo.
   - Wooden Toybox restyle: kitchen, cooks, menus, food, and the Fredoka font.
+  - Finishing touches: steam over hot bowls, toy-like sounds and music (marimba, wood blocks), chapter ribbons in the kitchen select.
 
 ## Next
 
 1. **Fourth country:** the owner hasn't decided yet. Options: Mexico, India, or another.
 2. **A harder finale kitchen** for each country.
-3. **Style follow-ups:**
-   - Show the chapter-card art in the kitchen select.
-   - Use the key art somewhere (title background, store pages later).
-   - Add steam over soups and ramen.
+3. **Style follow-ups:** these need the image files in `design/`.
+   - Put the chapter-card pictures in the chapter ribbons.
+   - Use the key art behind the title screen (and on store pages later).
    - Put the kit's spec sheet text in `docs/STYLE.md` if it is generated.
 4. **Real phone test:** frame rate on a mid-range phone after the restyle (the target is a steady 60, with 30 acceptable on low quality).
 5. **Bots cooking the new dishes:** the bots wander but don't really cook Japanese dishes yet.

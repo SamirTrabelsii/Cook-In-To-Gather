@@ -385,7 +385,9 @@ export class Hud {
       this.menuKey = key;
       this.el.levels.innerHTML = LEVELS.map((def, k) => {
         const chapter = k === 0 || LEVELS[k - 1].chapter !== def.chapter ? CHAPTERS.find((c) => c.id === def.chapter) : undefined;
-        const head = chapter ? `<div class="chap">${esc(chapter.name)}</div>` : '';
+        const head = chapter
+          ? `<div class="chap chap-${chapter.id}"><span class="ribbon">${esc(chapter.name)}${chapter.place ? `<small>${esc(chapter.place)}</small>` : ''}</span><span class="tag">${esc(chapter.tag)}</span></div>`
+          : '';
         const open = this.progress.unlocked(k);
         const stars = this.progress.stars(k);
         const best = this.progress.best[def.id];

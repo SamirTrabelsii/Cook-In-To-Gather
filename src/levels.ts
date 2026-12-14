@@ -56,10 +56,11 @@ export const pizzaKey = (p: Item): string => `pizza:${p.contents.join('+')}`;
 export const sushiKey = (p: Item): string => `sushi:${p.contents.join('+')}`;
 
 export type Chapter = 'home' | 'italy' | 'japan';
-export const CHAPTERS: { id: Chapter; name: string }[] = [
-  { id: 'home', name: '🌱 Home kitchen' },
-  { id: 'italy', name: '🍕 Italy' },
-  { id: 'japan', name: '🍣 Japan' },
+/** Chapters, with the place names and taglines from the chapter cards in design/. */
+export const CHAPTERS: { id: Chapter; name: string; place: string; tag: string }[] = [
+  { id: 'home', name: '🌱 Home kitchen', place: '', tag: 'The basics' },
+  { id: 'italy', name: '🍕 Italy', place: "Nonna's Garden", tag: 'Pizza & pasta' },
+  { id: 'japan', name: '🍣 Japan', place: 'Sakura Terrace', tag: 'Ramen & sushi' },
 ];
 
 export interface Theme {

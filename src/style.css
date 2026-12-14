@@ -1285,3 +1285,73 @@ kbd {
     0 0 0 0.05em var(--birch),
     inset -0.05em -0.05em 0 #3c7f2c;
 }
+
+/* ---- Chapter banners: wooden ribbons like the chapter cards (design/) ---- */
+.chap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 2px 2px;
+  color: var(--ink);
+}
+.chap .ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 18px 5px 14px;
+  border-radius: 6px;
+  background: linear-gradient(#f6d9a6, var(--pine));
+  box-shadow:
+    inset 0 0 0 2px #ffffff55,
+    0 3px 0 var(--frame);
+  font-size: 15px;
+  font-weight: 700;
+}
+/* Notched ribbon tail on the right. */
+.chap .ribbon::after {
+  content: '';
+  position: absolute;
+  right: -10px;
+  top: 0;
+  bottom: 3px;
+  width: 12px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 45% 50%, 100% 100%, 0 100%);
+}
+.chap .ribbon small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.chap .tag {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--walnut);
+}
+.chap-italy .ribbon {
+  background: linear-gradient(#f4b48f, #e08a5e);
+  box-shadow:
+    inset 0 0 0 2px #ffffff44,
+    0 3px 0 #b5582e;
+}
+.chap-japan .ribbon {
+  background: linear-gradient(#f7d3dc, #e9a9b9);
+  box-shadow:
+    inset 0 0 0 2px #ffffff55,
+    0 3px 0 #a8707e;
+}
+@media (max-height: 520px) {
+  .chap {
+    margin: 4px 2px 0;
+  }
+  .chap .ribbon {
+    padding: 2px 14px 3px 10px;
+    font-size: 12px;
+  }
+  .chap .ribbon small,
+  .chap .tag {
+    display: none;
+  }
+}
