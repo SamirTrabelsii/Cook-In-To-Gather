@@ -118,10 +118,30 @@ Match `7-ingredients.webp`, using simple shapes:
 - **Tools:** copper pots, a brass watering can.
 - **Not done yet:** cooked versions of single ingredients (fried egg, grilled salmon), because the game has no cooking step for them. Steam above soups and ramen is also missing.
 
+## Chapter banners
+
+- In the kitchen select, each chapter starts with a wooden ribbon carrying the chapter name, its place name and a tagline from the chapter cards.
+  - Home is honey wood ("The basics").
+  - Italy is terracotta ("Nonna's Garden · Pizza & pasta").
+  - Japan is cherry-blossom pink ("Sakura Terrace · Ramen & sushi").
+- The names live in `CHAPTERS` in `src/levels.ts`.
+- When the chapter card and key art images are added to `design/`, they can go in these banners and behind the title screen.
+
 ## Effects
 
 - Particles: small, chunky bursts (chop bits, steam, sparkles), drawn as instances.
+- Steam:
+  - Pots steam while they cook.
+  - Finished bowls (soup, ramen, pasta, rice) give off a thin wisp on counters and in hands.
+  - Steam is drawn on each screen, so nothing extra goes over the network.
 - Squash and stretch is light; no screen shake.
+
+## Sound
+
+- The game's voice is a wooden toybox: a marimba (`mallet` in `src/audio.ts`) and wood blocks (`wood`), both made in code.
+- **Interface and cooking sounds use them:** pick up, put down, chop, serve, wrong move, orders, ping, stars, start and end.
+- **Natural sounds stay natural:** water, sizzling, rain, metal plates.
+- **Music is a small toy band:** marimba melody and arpeggios, a wood-block beat, a shaker, and a soft plucked bass. It is calmer on menus and faster near the end of a round.
 
 ## Phone budget
 
