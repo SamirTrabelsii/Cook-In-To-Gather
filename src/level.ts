@@ -7,6 +7,8 @@ import type { LevelDef } from './levels';
 import type { Ingredient, ProgressBar, Tile, TileKind } from './types';
 
 export const COUNTER_H = 0.9;
+/** Look test (?look=bistro): colours that a trial look may change before a kitchen is built. */
+export const LOOK = { ground: 0x8cc965 };
 
 /** Stations with a progress bar, whose moving values go out 30 times a second online. */
 const PROGRESS_KINDS: TileKind[] = ['board', 'stove', 'sink', 'planter', 'oven', 'compost'];
@@ -390,7 +392,7 @@ export class Level {
     const col = new THREE.Color();
 
     // Garden lawn around the kitchen.
-    const ground = new THREE.Mesh(this.own(new THREE.PlaneGeometry(80, 80)), this.own(std(0x8cc965, { roughness: 1 })));
+    const ground = new THREE.Mesh(this.own(new THREE.PlaneGeometry(80, 80)), this.own(std(LOOK.ground, { roughness: 1 })));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.1;
     ground.receiveShadow = true;

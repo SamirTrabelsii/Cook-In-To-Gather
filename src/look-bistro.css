@@ -1,0 +1,178 @@
+/* TRIAL LOOK "cozy bistro" (?look=bistro). Only for comparing; not final.
+   Fonts here are the ones already on this PC (Constantia, Segoe UI) so nothing is downloaded.
+   A final version would ship free fonts with the game, like Fredoka today (e.g. Fraunces + Manrope). */
+:root.bistro {
+  --vermilion: #b4532f; /* terracotta */
+  --vermilion-hi: #c4643f;
+  --vermilion-lo: #7c3a22;
+  --honey: #d7a24a; /* mustard */
+  --green: #5b6b3a; /* olive */
+  --green-hi: #7f8f52;
+  --walnut: #7a5a45;
+  --walnut-lo: #4a3427;
+  --ink: #33261f;
+  --birch: #f6eee1; /* linen */
+  --balsa: #ddd3c6;
+  --pine: #e6d2ae;
+  --frame: #b08660;
+  --serif: 'Fraunces', 'Constantia', 'Georgia', serif;
+  --round: 'Manrope', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+.bistro body {
+  background: #33261f;
+}
+/* Soft vignette and a calmer colour grade over the 3D view. */
+.bistro #app canvas {
+  filter: saturate(0.84) contrast(1.04);
+}
+.bistro #app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, #2a170c55 100%);
+}
+
+/* Titles in a soft serif; everything else in a clean sans. */
+.bistro .card h1,
+.bistro .lvl b,
+.bistro .chap .ribbon,
+.bistro .scorebox .score,
+.bistro .order .name,
+.bistro .gorder b,
+.bistro .intro b {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+.bistro .card h1 {
+  font-size: 2.1em;
+}
+
+/* Wordmark: a printed menu title instead of chunky painted letters. TO + GATHER stay highlighted. */
+.bistro .logo-cook,
+.bistro .logo-to,
+.bistro .logo-gather {
+  font-family: var(--serif);
+  font-weight: 600;
+  -webkit-text-stroke: 0;
+  filter: none;
+  text-shadow: none;
+  animation: none;
+}
+.bistro .logo-cook {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--vermilion);
+}
+.bistro .logo-to {
+  color: var(--honey);
+}
+.bistro .logo-gather {
+  color: var(--green);
+  letter-spacing: 0.04em;
+}
+
+/* Frames: thin, quiet, small corners, soft shadows instead of thick wooden edges. */
+.bistro .card {
+  border: 1.5px solid var(--frame);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px #0006;
+}
+.bistro .card .big {
+  border-radius: 8px;
+  background: var(--vermilion);
+  text-shadow: none;
+  letter-spacing: 0.03em;
+  box-shadow: 0 1px 0 var(--vermilion-lo);
+}
+.bistro .card .big:hover:not([disabled]) {
+  background: var(--vermilion-hi);
+}
+.bistro .card .big.alt {
+  background: var(--walnut);
+  box-shadow: 0 1px 0 var(--walnut-lo);
+}
+.bistro .card button.ghost {
+  border: 1px solid var(--frame);
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+}
+.bistro .lvl {
+  border: 1px solid #d8c3a3;
+  border-radius: 8px;
+  background: #fbf6ee;
+  box-shadow: 0 1px 3px #0002;
+}
+.bistro .lvl.sel {
+  border-color: var(--vermilion);
+  background: #fffaf2;
+  box-shadow: 0 0 0 2px #b4532f33;
+}
+.bistro .lvl.locked {
+  background: #e9e1d6;
+  box-shadow: none;
+}
+.bistro .lvl .stars,
+.bistro .starmeter .on {
+  color: var(--honey);
+}
+.bistro .chap .ribbon {
+  border-radius: 3px;
+}
+
+/* Tickets: straight kitchen order slips, no peg, no tilt. */
+.bistro .order {
+  rotate: 0deg;
+  border-radius: 2px;
+  border-top: 3px solid var(--vermilion);
+  box-shadow: 0 4px 12px #0003;
+}
+.bistro .order::before {
+  display: none;
+}
+.bistro .order .fill {
+  background: var(--green-hi);
+}
+.bistro .scorebox {
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+  background: #f6eee1f2;
+  box-shadow: 0 6px 16px #0003;
+}
+.bistro .toast {
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px #0003;
+}
+.bistro .guide {
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0004;
+}
+.bistro .player,
+.bistro .player.human,
+.bistro .soundlock,
+.bistro .intro {
+  background: #33261fd9;
+  border-radius: 6px;
+}
+.bistro kbd {
+  border-radius: 4px;
+  box-shadow: none;
+}
+/* Calmer motion: no endless pulsing. */
+.bistro .card .big,
+.bistro .joined .hint {
+  animation: none;
+}
+/* Numbers that read clearly in the serif (no old-style "o"-like zero). */
+.bistro .scorebox .score,
+.bistro .lvl .num {
+  font-family: var(--round);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.bistro .chap .ribbon {
+  filter: saturate(0.6) brightness(0.97);
+}
