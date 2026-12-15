@@ -118,6 +118,19 @@ Match `7-ingredients.webp`, using simple shapes:
 - **Tools:** copper pots, a brass watering can.
 - **Not done yet:** cooked versions of single ingredients (fried egg, grilled salmon), because the game has no cooking step for them. Steam above soups and ramen is also missing.
 
+## Home menu
+
+- A dark green sidebar with the logo on a wooden plaque: Home, Worlds, Multiplayer, How to play, Settings.
+- Worlds shows one floating toy island per country (the owner's AI art in `src/menu-art/island-*.webp`, full size in `design/`), the selected one large in the middle with wooden signs, vine progress bars and locks (`src/worlds-islands.ts`). `?worlds=list` shows the plain list.
+- Home has "Ready to cook?", a big honey Play button, and two picture cards (Multiplayer, Worlds).
+- The background is the owner's AI key art (`design/home-bg-christmas.jpg`, the Christmas version, shipped as `src/menu-art/hero.webp`). Its left 40% is kept calm because the title and Play button sit there.
+- The Worlds card shows the three island pictures; the Multiplayer card shows the four Sprouts, cut out of `design/4-cooks.webp`.
+- Multiplayer is two picture cards (Host, Join); How to play is a controls card plus one small card per rule, each with a drawn icon.
+- Pause, results and Settings share the look in `src/panels.css`: a cream card with a wooden frame, outlined titles, glossy orange (main) and green (other) buttons, and the four Sprouts peeking over the top of the pause and results cards.
+- The in-game screen (`src/hud-ingame.css`) keeps its layout but uses the same palette: paper order tickets with a honey peg and round progress bars, a cream score plaque with a wooden frame and a dark kitchen-name pill, glossy green and red toasts.
+- Icons are drawn in `src/icons.ts` (inline SVG, no emoji): rounded chunky outlines with a sprout-green or honey accent.
+- Phones held sideways get a narrower sidebar.
+
 ## Chapter banners
 
 - In the kitchen select, each chapter starts with a wooden ribbon carrying the chapter name, its place name and a tagline from the chapter cards.

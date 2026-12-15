@@ -48,13 +48,18 @@ What changed: the parts of a kitchen that never move are now merged into one mes
 - Desktop benchmark (`npm run bench`, kitchen + 4 cooks): 282 → 146 draw calls, 65k triangles (unchanged), CPU 2.5 → 2.0 ms per frame.
 - The numbers move by a few FPS from run to run on a laptop. A real phone is still the real test (see Next).
 
+## Home menu (done)
+
+The title screen is now a home menu with a sidebar, a big Play button and picture cards. Still to check: a real phone, controllers, and joining an online game from it.
+
+Worlds page (done): floating toy islands, one per country, from the owner's AI art; Christmas key art as the background; custom icons and picture cards. The sky (sun glow, drifting clouds, a cloud bank) is behind the islands. To do: (the Multiplayer, How to play, Settings, pause and results pages are restyled), a normal-season background and a December switch, and a 4K version of the background.
+
 ## Next
 
 1. **Fourth country:** the owner hasn't decided yet. Options: Mexico, India, or another.
 2. **A harder finale kitchen** for each country.
 3. **Style follow-ups:** these need the image files in `design/` (skipped in Stage 1 because they are missing).
    - Put the chapter-card pictures in the chapter ribbons.
-   - Use the key art behind the title screen (and on store pages later).
    - Put the kit's spec sheet text in `docs/STYLE.md` if it is generated.
 4. **Real phone test:** frame rate on a mid-range phone (the target is a steady 60, with 30 acceptable on low quality), with `npm run dev:lan`. Also listen to the burn tick on a phone speaker.
 5. **Bots cooking the new dishes:** the bots wander but don't really cook Japanese dishes yet.

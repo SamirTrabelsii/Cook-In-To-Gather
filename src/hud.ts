@@ -532,7 +532,7 @@ export class Hud {
       ? humans
           .map((c) => `<span class="chip">${this.mark(c.index)}${esc(deviceName(c.control))}</span>`)
           .join('') + `<span class="chip ghost">+ press a key or button to join</span>`
-      : `<span class="hint">Press any key or controller button to join (up to 4 players), or just tap Start</span>`;
+      : `<span class="hint">Press any key or controller button to join (up to 4 players), or just tap to start</span>`;
     const name = game.def.name;
     this.el.startBtn.textContent = humans.length ? `Start “${name}”  (Grab)` : `Start “${name}”`;
     this.el.startBtn.classList.toggle('hidden', !this.canPick);

@@ -7,6 +7,7 @@ import { Hud, type HudAction } from './hud';
 import { defaultKeys, Input, keyName, REMAP_ACTIONS, RESERVED_KEYS, type ControlState, type DeviceId, type KeyAction, type Keyboard } from './input';
 import { COUNTER_H } from './level';
 import { useBistroLook } from './look-bistro';
+import { useHomeMenu } from './home-menu';
 import { LEVELS, starsFor } from './levels';
 // The online code loads only when someone hosts or joins.
 import type { NetGuest } from './net/guest';
@@ -118,6 +119,8 @@ const hud = new Hud(document.getElementById('hud')!, onAction, progress, setting
   sfx.setVolumes(settings);
   saveSettings(settings);
 });
+// The home menu rearranges the title screen. ?look=classic keeps the old single card.
+if (params.get('look') !== 'classic') useHomeMenu(document.getElementById('hud')!);
 let paused = false;
 const touch = new TouchPad(
   document.getElementById('hud')!,

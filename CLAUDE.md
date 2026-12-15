@@ -16,7 +16,7 @@ Read this file first. Details live in:
 - **The style comes from the owner's AI-generated kit** in `design/`. Adapt the code to it; don't invent a new style. See `docs/STYLE.md`.
 - **Phones matter.** Real-time 3D must stay light: shared geometry and materials, instancing, few draw calls, no large textures. Report draw calls and triangles when a change adds visuals.
 - **Keep the save keys.** `sprout-kitchen.settings` and `sprout-kitchen.progress` in `src/progress.ts` stay as they are, so old saves keep working.
-- **No downloads at play time.** Everything is generated in code, except the Fredoka font in `src/fonts/` (SIL OFL). Never load fonts or assets from a CDN.
+- **No downloads at play time.** Everything is generated in code, except the Fredoka font in `src/fonts/` (SIL OFL) and the small menu pictures in `src/menu-art/`, which are screenshots of the game shipped with it. Never load fonts or assets from a CDN.
 - **Plain language** for the owner: short sentences, no jargon in summaries.
 
 ## Commands
@@ -34,6 +34,7 @@ Browser tools (need `npm run dev` and Google Chrome; set `CHROME` if it is elsew
 
 ```powershell
 npm run shots                 # menu, 4 kitchens, results  -> design/after/
+node tools/home-art.mjs        # retake the home menu pictures -> src/menu-art/
 npm run shots:food            # every ingredient and dish up close -> design/after/
 npm run net:soup              # two browsers online, guest at 120 ms lag / 5 % loss
 npm run net:sushi             # same, in Sushi Train (belts and the sushi mat)
@@ -55,6 +56,7 @@ Pass another output folder after `--`, for example `npm run shots -- http://loca
 | `src/items.ts` | 3D looks of food, plates, bowls, pots, pizzas, sushi; `refreshItemMesh` redraws when `look` changes |
 | `src/cook.ts` | The Sprout cooks: movement, dash, animation, player colours |
 | `src/hud.ts`, `src/style.css` | Menus, order tickets, score, toasts, touch controls (HTML over the canvas) |
+| `src/home-menu.ts`, `src/home-menu.css` | The home menu: rearranges the title screen (sidebar, Play, cards); `?look=classic` shows the old card |
 | `src/input.ts`, `src/touch.ts` | Keyboards, controllers and the touch stick |
 | `src/audio.ts` | Sounds and music, generated with Web Audio |
 | `src/particles.ts` | Instanced particle bursts |

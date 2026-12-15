@@ -37,7 +37,7 @@ npm run shots     # screenshots in Chrome (also shots:food, net:soup, net:sushi,
 | Controller | Stick or D-pad | A / ✕ | X / ▢ | B / ◯ | Y / △ | LB / RB |
 | Touch screen | thumb on the left half | Grab | Chop | Dash | Swap | ❗ |
 
-Menus: press any of your keys or buttons to join. On the kitchen screen, left/right picks a kitchen and Grab starts.
+Menus: press any of your keys or buttons to join. On the home menu, left/right picks a kitchen and Grab starts.
 On the results screen, Grab plays again and Dash goes back to the kitchens. **Esc** pauses (local games), **P** shows the performance panel.
 
 ## How it plays
@@ -83,7 +83,7 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 | 9. Sushi Train | cucumber roll, salmon roll, rainbow roll, cucumber salad | sushi mats, conveyor belts, a split kitchen joined only by belts |
 | 10. Cherry Blossom Garden | rainbow roll, salmon ramen, salmon rice bowl, cucumber salad | cucumbers from seed, a belt down the middle, weather |
 
-The title screen groups kitchens by chapter. Greenhouse also gets a compost bin and weather.
+The Worlds page of the home menu shows one floating island per chapter (`?worlds=list` shows the plain list); pick an island, then a kitchen. Greenhouse also gets a compost bin and weather.
 
 The kitchens are defined as text grids in `src/levels.ts`, so new ones are quick to add.
 

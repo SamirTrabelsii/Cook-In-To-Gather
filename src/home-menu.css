@@ -1,0 +1,214 @@
+/* The home menu (home-menu.ts). Colours come from style.css. */
+.homemenu #hud:has([data-id='title']:not(.hidden)) > :is(.top, .bottom) { display: none; }
+.homemenu .overlay[data-id='title']:not(.hidden) {
+  display: block;
+  background: #3b2a1c;
+}
+#hud .home { position: relative; isolation: isolate; display: flex; width: 100%; height: 100%; text-align: left; }
+/* The picture is always shown whole (never cropped or zoomed); a blurred copy fills any spare width. */
+#hud .home::before, #hud .home::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+#hud .home::before { background: url('./menu-art/hero.webp') center / cover; filter: blur(26px) brightness(0.8); transform: scale(1.1); }
+/* A soft shade on the left keeps the title and Play button readable. */
+#hud .home::after { background: linear-gradient(90deg, #24150acc 14%, #24150a66 34%, transparent 52%) , url('./menu-art/hero.webp') center bottom / contain no-repeat; }
+#hud .home button { font-family: inherit; cursor: pointer; }
+
+#hud .home .side {
+  flex: none;
+  width: clamp(170px, 17vw, 240px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 12px;
+  overflow-y: auto;
+  background: #1f3d24f2;
+  border-right: 4px solid var(--frame);
+}
+#hud .home .logobox { flex: none; padding: 8px 4px; border-width: 4px; border-radius: 16px; }
+#hud .home .logobox .logo { margin: 0; font-size: clamp(20px, 1.85vw, 28px); }
+#hud .home .navlist { display: flex; flex-direction: column; gap: 6px; }
+#hud .home .navlist button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--birch);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+}
+#hud .home .navlist button:hover { background: #ffffff1f; }
+#hud .home .navlist button.on { background: var(--honey); color: var(--ink); box-shadow: 0 4px 0 #0005; --ic-leaf: #2e7d32; --ic-honey: #fff1d0; }
+#hud .home .ico { flex: none; display: block; }
+#hud .home .navlist button:last-child { margin-top: 14px; }
+
+#hud .home .stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(14px, 3vw, 40px);
+  overflow-y: auto;
+}
+#hud .home .corner { position: absolute; top: 14px; right: 14px; display: flex; gap: 10px; z-index: 1; }
+#hud .home .corner button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2b2320d0; color: var(--birch); display: grid; place-items: center; }
+#hud .home .corner button:hover { background: #2b2320f0; }
+
+#hud .home [data-page] { display: none; }
+#hud .home[data-view='home'] [data-page='home'],
+#hud .home[data-view='worlds'] [data-page='worlds'],
+#hud .home[data-view='multi'] [data-page='multi'],
+#hud .home[data-view='howto'] [data-page='howto'] { display: block; }
+
+#hud .home [data-page='home'] { flex: 1; display: none; }
+#hud .home[data-view='home'] [data-page='home'] { display: flex; flex-direction: column; align-items: flex-start; }
+#hud .home h2 { margin: 0; line-height: 0.95; color: var(--birch); text-shadow: 0 4px 0 #3a2416, 0 0 24px #0009; transform: rotate(-3deg); }
+#hud .home h2 span { display: block; font-size: clamp(26px, 4.4vw, 62px); text-transform: uppercase; }
+#hud .home h2 b { display: block; font-size: clamp(44px, 8vw, 116px); text-transform: uppercase; color: var(--honey); }
+#hud .home [data-page='home'] p { margin: 10px 0 18px; font-size: clamp(14px, 1.7vw, 22px); font-weight: 600; color: var(--birch); text-shadow: 0 2px 6px #000c; }
+#hud .home .play {
+  min-width: clamp(190px, 24vw, 330px);
+  padding: clamp(10px, 2vh, 20px) 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--honey);
+  color: var(--ink);
+  font-size: clamp(26px, 3.2vw, 44px);
+  font-weight: 700;
+  box-shadow: 0 7px 0 #9c6a14, 0 12px 24px #0006;
+}
+#hud .home .play:hover { filter: brightness(1.08); }
+#hud .home .play:active { transform: translateY(4px); box-shadow: 0 3px 0 #9c6a14; }
+#hud .home .next { margin: 12px 0 0 8px; font-weight: 700; color: var(--birch); text-shadow: 0 2px 5px #000d; }
+#hud .home .next:not(:empty)::before { content: 'Next kitchen: '; font-weight: 500; }
+
+#hud .home .homecards { display: flex; gap: clamp(12px, 2.4vw, 34px); width: 100%; max-width: 980px; margin-top: auto; padding-top: clamp(40px, 9vh, 76px); padding-bottom: 6px; }
+/* Picture cards: the art stands on the card and pops out above its top edge. */
+#hud .home .hcard {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: clamp(72px, 12vh, 96px);
+  padding: 10px clamp(12px, 1.6vw, 20px);
+  border: 4px solid #fff8e1cc;
+  border-radius: 22px;
+  color: var(--ink);
+  text-align: left;
+  transition: transform 0.15s;
+}
+#hud .home .hcard.multi { background: linear-gradient(#ffe2a0, #f4b24d); box-shadow: 0 8px 0 #b07424, 0 14px 22px #0005; }
+#hud .home .hcard.worlds { background: linear-gradient(#b6ecd9, #58bfa0); box-shadow: 0 8px 0 #2f8068, 0 14px 22px #0005; }
+#hud .home .hcard:hover { transform: translateY(-4px); }
+#hud .home .hcard:active { transform: translateY(3px); }
+#hud .home .hcard .txt { position: relative; z-index: 1; width: 42%; font-size: clamp(12px, 1.2vw, 15px); font-weight: 500; line-height: 1.25; }
+#hud .home .hcard b { display: block; margin-bottom: 3px; font-size: clamp(18px, 2.1vw, 28px); line-height: 1; text-transform: uppercase; color: #fff8e1; text-shadow: 0 3px 0 #5d4037, 0 0 12px #0004; -webkit-text-stroke: 1px #5d4037; paint-order: stroke fill; }
+#hud .home .hcard .art { position: absolute; right: 10px; bottom: 8px; width: 54%; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; filter: drop-shadow(0 6px 5px #0004); }
+#hud .home .hcard.multi .art img { width: 100%; height: auto; }
+#hud .home .hcard.worlds .art img { width: 32%; height: auto; margin: 0 -4%; transition: transform 0.2s; }
+#hud .home .hcard.worlds .art img.mid { width: 42%; z-index: 1; }
+#hud .home .hcard:hover .art img { transform: translateY(-4px) rotate(-1.5deg); }
+#hud .home .hcard.worlds:hover .art img:last-child { transform: translateY(-3px) rotate(2deg); }
+#hud .home .hcard .art img:nth-child(2) { transition-delay: 0.04s; }
+
+/* How to play: a controls card and one small card per rule. */
+#hud .home .howpage { margin: auto; width: 100%; max-width: 1040px; }
+#hud .home .howpage h3 { margin: 0 0 8px; text-align: center; font-size: clamp(26px, 3.4vw, 42px); color: #fff8e1; text-shadow: 0 3px 0 #5d4037, 0 0 14px #0006; -webkit-text-stroke: 1.5px #5d4037; paint-order: stroke fill; }
+#hud .home .guidegrid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr); gap: clamp(10px, 1.6vw, 20px); align-items: start; text-align: left; }
+#hud .home .ctrlcard { margin: 0; padding: 14px 16px; font-size: 13px; line-height: 1.35; }
+#hud .home .ctrlcard h4 { margin: 0 0 8px; font-size: 20px; color: var(--accent, #d9622b); text-transform: uppercase; }
+#hud .home .ctrlcard table { width: 100%; margin: 0 0 8px; font-size: 12px; }
+#hud .home .ctrlcard td, #hud .home .ctrlcard th { padding: 4px 4px; }
+#hud .home .ctrlcard p { margin: 6px 0 0; }
+#hud .home .rules2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 14px); }
+#hud .home .rule { display: flex; gap: 10px; align-items: flex-start; padding: 6px 10px 7px 8px; border: 3px solid #fff8e1cc; border-radius: 16px; background: linear-gradient(#fff6dc, #f6e3b4); color: var(--ink); box-shadow: 0 5px 0 #9a7a3e, 0 8px 14px #0004; font-size: clamp(11px, 1vw, 13px); line-height: 1.25; }
+#hud .home .rule:last-child { grid-column: 1 / -1; }
+#hud .home .rule .ri { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #e9d29a; color: #5d4037; }
+#hud .home .rule b { display: block; font-size: clamp(13px, 1.3vw, 17px); text-transform: uppercase; color: #b4501f; }
+#hud .home .rule p { margin: 1px 0 0; }
+
+/* Multiplayer: two picture cards (Host, Join) and a status plaque. */
+#hud .home .lobby { margin: auto; width: 100%; max-width: 860px; text-align: center; }
+#hud .home .lobby h3 { margin: 0 0 4px; font-size: clamp(26px, 3.4vw, 42px); color: #fff8e1; text-shadow: 0 3px 0 #5d4037, 0 0 14px #0006; -webkit-text-stroke: 1.5px #5d4037; paint-order: stroke fill; }
+#hud .home .lobby .sub { display: inline-block; margin: 0 0 clamp(44px, 10vh, 72px); padding: 6px 16px; border-radius: 999px; background: #2b2320d0; color: #fff8e1; font-weight: 600; }
+#hud .home .lobby .online { margin: 0; padding: 0; border: 0; font-size: inherit; }
+#hud .home .lobby .netctl { display: flex; gap: clamp(12px, 2.4vw, 30px); align-items: stretch; justify-content: center; }
+#hud .home .lcard { position: relative; flex: 1; max-width: 400px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 16px 16px; border: 4px solid #fff8e1cc; border-radius: 24px; color: var(--ink); }
+#hud .home .lcard.host { background: linear-gradient(#ffe2a0, #f4b24d); box-shadow: 0 8px 0 #b07424, 0 14px 22px #0005; }
+#hud .home .lcard.join { background: linear-gradient(#b6ecd9, #58bfa0); box-shadow: 0 8px 0 #2f8068, 0 14px 22px #0005; }
+#hud .home .lcard .art { display: flex; align-items: flex-end; justify-content: center; height: clamp(70px, 15vh, 120px); margin-top: calc(-1 * clamp(26px, 6vh, 50px)); filter: drop-shadow(0 6px 5px #0004); pointer-events: none; }
+#hud .home .lcard.host .art img { height: 100%; width: auto; }
+#hud .home .lcard.join .art img { height: 82%; width: auto; margin: 0 -10px; }
+#hud .home .lcard.join .art img.mid { height: 100%; z-index: 1; }
+#hud .home .lcard h4 { margin: 4px 0 0; font-size: clamp(20px, 2.4vw, 30px); text-transform: uppercase; color: #fff8e1; text-shadow: 0 3px 0 #5d4037; -webkit-text-stroke: 1px #5d4037; paint-order: stroke fill; }
+#hud .home .lcard p { margin: 0; min-height: 2.5em; font-size: clamp(12px, 1.2vw, 15px); font-weight: 500; line-height: 1.25; }
+#hud .home .lcard .ctl { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: auto; padding-top: 6px; }
+#hud .home .lcard .go { padding: 9px 22px; border: 0; border-radius: 14px; background: linear-gradient(#ff9a52, #e5662b); color: #fff; font: 700 clamp(15px, 1.6vw, 20px) var(--font, inherit); text-shadow: 0 2px 0 #7a3410; box-shadow: 0 5px 0 #9b4416; transition: transform 0.1s; }
+#hud .home .lcard .go:hover { transform: translateY(-2px); }
+#hud .home .lcard .go:active { transform: translateY(3px); box-shadow: 0 2px 0 #9b4416; }
+#hud .home .lcard input { width: 7.5em; padding: 8px 6px; border: 3px solid #2f8068; border-radius: 12px; background: #fffdf3; color: var(--ink); font: 800 clamp(16px, 1.8vw, 22px) ui-monospace, Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
+#hud .home .lcard input:focus { outline: 3px solid #ffd54f; }
+/* While online, the cards hide and this plaque shows the room and the invite button. */
+#hud .home .lobby .netinfo { display: inline-block; margin: 0 auto; padding: 12px 22px; border: 3px solid #fff8e1cc; border-radius: 18px; background: #2b2320e6; color: #fff8e1; font-size: clamp(16px, 1.9vw, 22px); font-weight: 700; box-shadow: 0 6px 0 #0006; }
+#hud .home .lobby .netinfo:empty { display: none; }
+#hud .home .lobby .online > button[data-a='copy'] { display: block; margin: 14px auto 0; padding: 10px 24px; border: 0; border-radius: 14px; background: linear-gradient(#ff9a52, #e5662b); color: #fff; font: 700 clamp(15px, 1.6vw, 19px) inherit; text-shadow: 0 2px 0 #7a3410; box-shadow: 0 5px 0 #9b4416; }
+#hud .home .lobby .online > button[data-a='copy'].hidden { display: none; }
+
+#hud .home section.card { margin: auto; width: 100%; max-width: 720px; max-height: none; overflow: visible; box-sizing: border-box; flex: none; text-align: center; }
+#hud .home section.card.wide { max-width: 860px; }
+#hud .home[data-view]:not([data-view='home']) .stage { padding-top: 70px; }
+#hud .home h3 { margin: 0 0 14px; font-size: 30px; color: var(--vermilion); }
+#hud .home .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+#hud .home[data-view='home'] .foot { justify-content: flex-start; }
+#hud .home[data-view='howto'] .foot, .home[data-view='multi'] .foot .joined { display: none; }
+#hud .home .foot .hint { padding: 4px 12px; border-radius: 999px; background: #2b2320c0; color: var(--birch); font-size: 13px; }
+
+/* Phone held sideways. */
+@media (max-height: 520px) {
+  #hud .home .side { width: 150px; gap: 8px; padding: 8px; }
+  #hud .home .side .logo { font-size: 17px; }
+  #hud .home .navlist { gap: 2px; }
+  #hud .home .navlist button { gap: 8px; padding: 7px 8px; font-size: 14px; }
+  #hud .home .navlist button:last-child { margin-top: 4px; }
+  #hud .home .stage { padding: 10px 14px; }
+  #hud .home h2 span { font-size: 24px; }
+  #hud .home h2 b { font-size: 44px; }
+  #hud .home [data-page='home'] p { display: none; }
+  #hud .home .play { margin-top: 8px; font-size: 24px; padding: 8px 30px; }
+  #hud .home .next { margin-top: 8px; font-size: 13px; }
+  #hud .home .homecards { padding-top: 8px; }
+  #hud .home .hcard { min-height: 62px; padding: 6px 12px; }
+  #hud .home .homecards { padding-top: 34px; }
+  #hud .home .hcard .txt { font-size: 12px; }
+  #hud .home .hcard b { font-size: 17px; }
+  #hud .home .lobby h3 { font-size: 22px; }
+  #hud .home .lobby .sub { margin-bottom: 32px; padding: 3px 12px; font-size: 12px; }
+  #hud .home .lcard { padding: 0 10px 10px; }
+  #hud .home .lcard .art { height: 52px; margin-top: -22px; }
+  #hud .home .lcard p { min-height: 0; font-size: 11px; }
+  #hud .home .lcard h4 { font-size: 17px; }
+  #hud .home .lcard .go { padding: 6px 16px; font-size: 15px; }
+  #hud .home .howpage h3 { font-size: 22px; margin-bottom: 6px; }
+  #hud .home .rule { padding: 6px 8px; gap: 8px; }
+  #hud .home .rule .ri { width: 32px; height: 32px; }
+  #hud .home .rule .ri svg { width: 22px; height: 22px; }
+  #hud .home .rule b { font-size: 13px; }
+  #hud .home .rule { font-size: 10px; }
+  #hud .home .ctrlcard { padding: 8px 10px; font-size: 10.5px; }
+  #hud .home .ctrlcard table { font-size: 10px; }
+  #hud .home .foot { display: none; }
+  #hud .home[data-view='worlds'] .foot { display: flex; }
+  #hud .home[data-view]:not([data-view='home']) .stage { padding-top: 62px; }
+}
+@media (max-width: 760px) {
+  #hud .home .guidegrid { grid-template-columns: 1fr; }
+  #hud .home .rules2 { grid-template-columns: 1fr; }
+  #hud .home .lobby .netctl { flex-direction: column; }
+  #hud .home .lcard .art { display: none; }
+  #hud .home .hcard .txt { width: 100%; }
+  #hud .home .hcard .art { display: none; }
+}
