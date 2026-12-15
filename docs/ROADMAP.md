@@ -52,7 +52,11 @@ What changed: the parts of a kitchen that never move are now merged into one mes
 
 The title screen is now a home menu with a sidebar, a big Play button and picture cards. Still to check: a real phone, controllers, and joining an online game from it.
 
-Worlds page (done): floating toy islands, one per country, from the owner's AI art; Christmas key art as the background; custom icons and picture cards. The sky (sun glow, drifting clouds, a cloud bank) is behind the islands. To do: (the Multiplayer, How to play, Settings, pause and results pages are restyled), a normal-season background and a December switch, and a 4K version of the background.
+Visual refresh (done): the Worlds page is floating toy islands from the owner's AI art, with a sky, drifting clouds and a cloud bank. The Christmas key art is the home background. Custom icons, picture cards, and the Multiplayer, How to play, Settings, pause, results and in-game screens all share the same look.
+
+Later improvements (the owner chose to skip these for now):
+- **Season switch:** show the Christmas background in December and a normal-season one the rest of the year, picked from the player's date (no download, both pictures ship with the game). Needs a second picture: the same kitchen, Sprouts and camera without the Christmas decorations. Idea: `?season=winter` to preview. More seasons (autumn, spring) would each need one picture.
+- **4K home background:** upscale `design/home-bg-christmas-wide.jpg` (now 1344×756, soft on big screens) and replace `src/menu-art/hero.webp`.
 
 ## Next
 
