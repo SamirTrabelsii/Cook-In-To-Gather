@@ -58,6 +58,12 @@ Later improvements (the owner chose to skip these for now):
 - **Season switch:** show the Christmas background in December and a normal-season one the rest of the year, picked from the player's date (no download, both pictures ship with the game). Needs a second picture: the same kitchen, Sprouts and camera without the Christmas decorations. Idea: `?season=winter` to preview. More seasons (autumn, spring) would each need one picture.
 - **4K home background:** upscale `design/home-bg-christmas-wide.jpg` (now 1344×756, soft on big screens) and replace `src/menu-art/hero.webp`.
 
+## Home world redesign (done, needs playtesting)
+
+Every Home kitchen after First Shift now pushes teamwork with its own shape: Soup Kitchen is split by a wall, Greenhouse is a garden room inside a track, and Dinner Rush is a long table with the dinner bell and the cat (the Home finale).
+
+To check with real players: whether the Greenhouse track is funny or frustrating, whether 45 s is right for a rush, and whether the star scores still fit (they were not retuned).
+
 ## Next
 
 1. **Fourth country:** the owner hasn't decided yet. Options: Mexico, India, or another.

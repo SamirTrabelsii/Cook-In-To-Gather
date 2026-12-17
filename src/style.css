@@ -1576,3 +1576,13 @@ kbd {
 .cb .order.urgent .name::before {
   content: '⏰ ';
 }
+
+/* Dinner rush: the tickets to clear for the bonus. */
+#hud .order.rush {
+  outline: 4px solid #e5662b;
+  outline-offset: 1px;
+}
+/* Below the tickets: a rush fills the top row. */
+#hud .weather.rush {
+  margin-top: 66px;
+}

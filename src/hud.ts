@@ -335,6 +335,7 @@ export class Hud {
       const f = o.time / o.total;
       c.fill.style.width = `${(f * 100).toFixed(1)}%`;
       c.el.classList.toggle('urgent', f < 0.25);
+      c.el.classList.toggle('rush', game.rushOrders.has(o.id));
     }
     if (game.score !== this.lastScore) {
       this.lastScore = game.score;
@@ -362,9 +363,14 @@ export class Hud {
     this.el.clock.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     this.el.clock.classList.toggle('urgent', game.state === 'playing' && t <= 30);
     this.el.clock.classList.toggle('hidden', !!game.def.tutorialOrders);
+    const rush = game.state === 'playing' && game.rushLeft > 0;
     const wx = game.state === 'playing' && game.weather !== 'clear';
-    this.el.weather.classList.toggle('hidden', !wx);
-    if (wx) {
+    this.el.weather.classList.toggle('hidden', !wx && !rush);
+    this.el.weather.classList.toggle('rush', rush);
+    if (rush) {
+      this.el.weather.textContent = `🔔 Dinner rush · clear ${game.rushOrders.size} for +${game.def.rush!.bonus} · ${Math.ceil(game.rushLeft)}s`;
+      this.el.weather.classList.add('heat');
+    } else if (wx) {
       const left = Math.ceil(game.weatherLeft);
       this.el.weather.textContent =
         game.weather === 'rain' ? `🌧️ Rain · the planters water themselves · ${left}s` : `☀️ Heatwave · the soil dries 3× faster · ${left}s`;

@@ -237,6 +237,9 @@ export class Level {
   /** Items resting on counters live here. */
   readonly items = new THREE.Group();
   private disposables: { dispose(): void }[] = [];
+  /** The rush cat (kitchens with a dinner rush) and the floor tile it is blocking. */
+  private cat: THREE.Group | null = null;
+  catTile: Tile | null = null;
 
   constructor(readonly def: LevelDef) {
     const layout = def.layout;
@@ -290,6 +293,44 @@ export class Level {
     this.beltTiles.sort((a, b) => order.get(a)! - order.get(b)! || a.index - b.index);
     this.group.add(this.items);
     this.build();
+    // Added after the still parts are merged: the cat comes and goes.
+    if (def.rush) this.group.add((this.cat = this.buildCat()));
+  }
+
+  /** The cat naps on a floor tile and blocks it (-1: no cat). */
+  setCat(index: number): void {
+    if (this.catTile) this.catTile.solid = false;
+    this.catTile = index >= 0 ? (this.tiles[index] ?? null) : null;
+    if (this.catTile) this.catTile.solid = true;
+    if (!this.cat) return;
+    this.cat.visible = !!this.catTile;
+    if (this.catTile) this.cat.position.set(this.catTile.x, 0, this.catTile.z);
+  }
+
+  private buildCat(): THREE.Group {
+    const cat = new THREE.Group();
+    const fur = this.own(std(0xe8903a, { roughness: 0.9 }));
+    const dark = this.own(std(0x6b4226, { roughness: 0.9 }));
+    const ball = this.own(new THREE.SphereGeometry(0.3, 12, 8));
+    const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): void => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = true;
+      cat.add(m);
+    };
+    part(ball, fur, 0, 0.2, 0, 1.3, 0.75, 1.1);
+    part(ball, fur, 0.2, 0.34, 0.22, 0.65, 0.6, 0.6);
+    const ear = this.own(new THREE.ConeGeometry(0.07, 0.13, 4));
+    part(ear, dark, 0.11, 0.54, 0.22);
+    part(ear, dark, 0.3, 0.54, 0.22);
+    const tail = this.own(new THREE.TorusGeometry(0.3, 0.06, 6, 14, Math.PI * 1.2));
+    const t = new THREE.Mesh(tail, dark);
+    t.rotation.x = -Math.PI / 2;
+    t.position.set(-0.05, 0.1, 0.05);
+    cat.add(t);
+    cat.visible = false;
+    return cat;
   }
 
   cx(i: number): number {
@@ -321,6 +362,7 @@ export class Level {
 
   /** Reset per-round station state (plate counts, plants). */
   resetStations(cleanPlates: number): void {
+    this.setCat(-1);
     for (const t of this.tiles) {
       t.item = null;
       t.count = t.kind === 'plates' ? cleanPlates : 0;
@@ -338,6 +380,8 @@ export class Level {
 
   /** Per rendered frame: plate stacks, sinks, stove flames, plants. */
   animate(time: number, cooking: (t: Tile) => number): void {
+    // Slow, sleepy breathing.
+    if (this.cat?.visible) this.cat.scale.y = 1 + Math.sin(time * 2.2) * 0.06;
     for (const [index, look] of this.looks) {
       const t = this.tiles[index];
       if (look.stack) {

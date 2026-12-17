@@ -56,6 +56,8 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 - **Bowls.** One pack of pasta, noodles or rice fills a pot (no chopping). It boils for 9 s like soup; pour it onto a plate and add up to 2 different chopped toppings. Each base takes its own toppings: pasta takes tomato, mozzarella and basil; ramen takes egg and salmon; a rice bowl takes egg, salmon and cucumber. Egg ramen and an egg rice bowl are different dishes.
 - **Sushi.** Lay a nori sheet on a bamboo mat, pour a pot of cooked rice onto it, add 1 or 2 chopped fillings (salmon, cucumber), then hold Chop for 1.6 s to roll it. Sushi is served as it is, without a plate.
 - **Conveyor belts.** Anything put on a belt rides along it, one tile every 1.1 s, and waits at the end to be picked up (or is set down on the counter where the belt ends). A full belt queues up and moves together. In Sushi Train the belts are the only way across the kitchen.
+- **Split kitchens.** In Soup Kitchen a full wall of counters separates the cooks: one side chops and washes, the other cooks and serves, and everything crosses over the wall. In Greenhouse, seeds and boards are in a garden room, the watering can and stoves are outside, and the planters are used from both sides.
+- **Dinner rush.** In Dinner Rush a bell rings every 60 s (with a warning) and 3 orders land at once. Serve all 3 within 45 s (55 s solo) for +30. A cat naps in one end of the long table meanwhile, taking turns between the two sides, and waits if a cook is standing there.
 - **Ping.** Press Ping to put a bubble over what you face for 3 s, in your colour. The icon fits the spot: a tomato over the tomato crate, a drop over a dry planter, a fire over a pot about to burn.
 - **Scoring.** Each dish has a price plus a tip of up to 10 for speed. An order that runs out costs 10.
 - **Combo.** Serve the next order within 8 s and you start a combo: ×2, ×3, up to ×4. Each step adds a bonus tip (+5, +10, +15). The score plaque shows the combo and a bar that empties; when it runs out the combo breaks and fades. A served ticket gets a green stamp, coins fly to the score, and the cook who served does a little hop. Each kitchen has 3 star scores; one star opens the next kitchen. Best scores and settings are saved in the browser.
@@ -71,9 +73,9 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 |---|---|---|
 | 0. Training | tomato slices, salad | guided steps, no clock |
 | 1. First Shift | tomato slices, cabbage slaw, salad | the basics |
-| 2. Soup Kitchen | tomato soup, onion soup, tomato slices | stoves, burning, dish washing |
-| 3. Greenhouse | carrot sticks, garden salad, carrot soup, salad | planting and watering |
-| 4. Dinner Rush | salad, slices, tomato and onion soup | a wall down the middle, more orders |
+| 2. Soup Kitchen | tomato soup, onion soup | stoves, burning, dish washing; a wall splits the kitchen |
+| 3. Greenhouse | carrot sticks, garden salad, carrot soup, salad | planting and watering; a garden room inside a track |
+| 4. Dinner Rush | salad, slices, tomato and onion soup | a long table, the dinner bell and the cat |
 | **🍕 Italy** | | |
 | 5. Pizzeria | margherita, pizza rossa, pizza bianca | dough, mozzarella, pizza ovens |
 | 6. Pasta Bar | pasta pomodoro, pasta al formaggio, margherita | pasta in pots, dish washing, split kitchen |
@@ -95,6 +97,7 @@ The kitchens are defined as text grids in `src/levels.ts`, so new ones are quick
 - `italy`: pizza from dough to oven to burning, pasta, pesto, caprese
 - `japan`: ramen and rice bowls, refused toppings, sushi from nori to roll, belts moving, queueing and reaching a guest
 - `garden`: compost, fertiliser, rain, heatwave, weather timing
+- `home`: the split rooms of Soup Kitchen and Greenhouse, the dinner rush, its bonus and the cat, and what a guest sees
 - `players`: pings, swapping cooks in solo, Training and its hints in order (walk, pick up, board, chop, plate, serve)
 - `comfort`: old saves load with the new settings, remapped keys, tap to chop, relaxed time and its separate best scores
 - `combo`: combos build within 8 s, cap at ×4, break when too slow; the burn tick speeds up
