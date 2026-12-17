@@ -32,7 +32,7 @@ const hold = (code, ms) => key(code, ms);
 try {
   const H = await openPage(base);
   await waitFor(H, `!!window.__net`);
-  await H.ev(`window.__game.loadLevel(9), true`); // Sushi Train
+  await H.ev(`window.__game.loadLevel(10), true`); // Sushi Train
   await H.ev(`document.querySelector('[data-a=host]').click(), true`);
   const code = await waitFor(H, `window.__net().host?.code || ''`);
   const G = await openPage(`${base}?join=${code}&lag=${lag}&loss=${loss}`);

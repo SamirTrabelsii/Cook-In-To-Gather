@@ -35,7 +35,7 @@ const BAG_POINTS = 5;
 const WEATHER_TIME = 18;
 const HEAT_DRYING = 3;
 const PING_TIME = 3;
-const KIND_CODE: ItemKind[] = ['ingredient', 'plate', 'pot', 'seed', 'can', 'pizza', 'fert', 'sushi'];
+const KIND_CODE: ItemKind[] = ['ingredient', 'plate', 'pot', 'seed', 'can', 'pizza', 'fert', 'sushi', 'log'];
 /** Seconds of holding Chop to roll sushi on a mat. */
 const ROLL_TIME = 1.6;
 /** Orders served within this many seconds of each other build a combo, up to ×4; each step adds a tip. */
@@ -92,6 +92,10 @@ const SOLO_EXTRA_TIME = 20;
 /** Seconds of warning before the dinner bell, and the extra time a lone player gets to clear a rush. */
 const RUSH_WARNING = 3;
 const SOLO_RUSH_EXTRA = 10;
+/** Seconds one log burns (longer alone), and when the gauge starts to flash. */
+const FIRE_TIME = 40;
+const SOLO_FIRE = 1.5;
+const FIRE_LOW = 0.25;
 /** Relaxed mode: the round lasts this many times longer. */
 export const RELAXED_TIME = 1.5;
 
@@ -217,6 +221,7 @@ export class Game {
     this.clearItems();
     const def = this.def;
     this.level.resetStations(def.dirtyPlates ? def.plates : -1);
+    if (def.wood) for (const t of this.level.tilesOf('oven')) t.progress = 1;
     for (const t of this.level.potTiles) this.putOn(t, this.spawn('pot', null));
     for (const t of this.level.canTiles) this.putOn(t, this.spawn('can', null));
     this.cooks.forEach((c, k) => c.place(...this.level.spawns[k]));
@@ -439,6 +444,7 @@ export class Game {
     }
     this.level.animate(time, (t) => {
       const it = t.item;
+      if (t.kind === 'oven' && this.def.wood) return t.progress > 0 ? Math.max(0.15, t.progress) : 0;
       if (!it) return 0;
       if (t.kind === 'oven') return it.kind === 'pizza' && !pizzaBurnt(it) ? 1 : 0;
       return potFull(it) && !potBurnt(it) ? 1 : 0;
@@ -516,6 +522,10 @@ export class Game {
           this.fx.burst(t.x, COUNTER_H + 0.45, t.z, 0xffffff, 1, 0.15, 0.7, 0.07, -0.6);
         }
       }
+    } else if (t.kind === 'oven' && this.def.wood && this.state === 'playing' && (t.progress <= 0 || !(it && it.kind === 'pizza' && (it.cook < 1 || it.burn > BURN_WARN)))) {
+      // The fire gauge, whenever the pizza has nothing more urgent to say.
+      value = t.progress;
+      color = t.progress < FIRE_LOW && Math.sin(time * 10) > 0 ? 0xff4b3e : 0xff7a2a;
     } else if (t.kind === 'oven') {
       if (it && it.kind === 'pizza') {
         if (it.cook < 1) {
@@ -613,7 +623,7 @@ export class Game {
     this.cooks.forEach((c, k) => c.held && add(c.held, -k - 1));
     const ts: TileWire[] = [];
     for (const t of this.level.tiles) {
-      if (t.kind === 'plates' || t.kind === 'return' || t.kind === 'sink' || t.kind === 'planter' || t.kind === 'compost') {
+      if (t.kind === 'plates' || t.kind === 'return' || t.kind === 'sink' || t.kind === 'planter' || t.kind === 'compost' || t.kind === 'oven') {
         const p = t.plant;
         ts.push([t.index, t.count, t.clean, r2(t.progress), p ? ingCode(p.ing) : '', p ? r2(p.growth) : 0, p ? r2(p.water) : 0, p?.fert ? 1 : 0]);
       }
@@ -750,12 +760,15 @@ export class Game {
       else out.push(t.plant ? r2(t.plant.growth) : 0, t.plant ? r2(t.plant.water) : 0);
     }
     for (const t of this.level.beltTiles) out.push(r2(t.progress));
+    for (const t of this.level.progressTiles) if (t.kind === 'oven') out.push(r2(t.progress));
     return out;
   }
 
   applyProgress(b: number[]): void {
     const n = this.level.progressTiles.length * 2;
     this.level.beltTiles.forEach((t, k) => (t.progress = b[n + k] ?? 0));
+    const fires = n + this.level.beltTiles.length;
+    this.level.progressTiles.filter((t) => t.kind === 'oven').forEach((t, k) => (t.progress = b[fires + k] ?? 0));
     this.level.progressTiles.forEach((t, k) => {
       const a = b[k * 2] ?? 0;
       const c = b[k * 2 + 1] ?? 0;
@@ -787,6 +800,9 @@ export class Game {
     if (!t) return;
     const held = cook.held;
     if (!held) return this.grabEmpty(cook, t);
+    if (t.kind === 'oven' && held.kind === 'log') return this.feed(cook, t, held);
+    if (held.kind === 'log' && t.kind === 'woodpile') return this.drop(cook, held);
+    if (held.kind === 'log' && (t.kind === 'serve' || t.kind === 'compost')) return this.reject(cook, 'Logs are for the oven');
     switch (t.kind) {
       case 'counter':
       case 'board':
@@ -871,8 +887,20 @@ export class Game {
     }
   }
 
+  private feed(cook: Cook, oven: Tile, log: Item): void {
+    if (oven.progress > 0.85) return this.reject(cook, 'The fire is high already');
+    oven.progress = 1;
+    this.drop(cook, log, true);
+    this.play('clank', cook);
+    this.out.burst(oven.x, COUNTER_H + 0.4, oven.z, 0xff8a3a, 10, 0.8, 1.4, 0.06);
+  }
+
   private grabEmpty(cook: Cook, t: Tile): void {
     switch (t.kind) {
+      case 'woodpile':
+        this.give(cook, this.spawn('log', null));
+        this.play('pickup', cook);
+        return;
       case 'compost':
         if (t.count <= 0) return this.reject(cook, t.progress > 0 ? 'Not enough scraps yet' : 'Scraps go in here');
         t.count--;
@@ -1476,6 +1504,17 @@ export class Game {
   }
 
   private tickOven(t: Tile, dt: number): void {
+    if (this.def.wood) {
+      // A cold oven stops baking; nothing is lost.
+      if (t.progress <= 0) return;
+      const slow = (this.solo ? SOLO_FIRE : 1) * (this.relaxed ? RELAXED_TIME : 1);
+      t.progress = Math.max(0, t.progress - dt / (FIRE_TIME * slow));
+      if (t.progress === 0) {
+        this.version++;
+        this.out.sound('expire', (t.x / (this.level.w / 2)) * 0.7);
+        this.say('An oven went cold! Add a log', false);
+      }
+    }
     const pz = t.item;
     if (!pz || pz.kind !== 'pizza' || pizzaBurnt(pz)) return;
     const pan = (t.x / (this.level.w / 2)) * 0.7;
@@ -1635,6 +1674,8 @@ export class Game {
         return '🧽';
       case 'compost':
         return '♻️';
+      case 'woodpile':
+        return '🪵';
       case 'mat':
         return '🍣';
       case 'board':

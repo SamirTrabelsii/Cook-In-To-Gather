@@ -17,13 +17,15 @@ export type TileKind =
   | 'planter'
   | 'seeds'
   | 'oven'
+  /** logs for a wood-fired oven */
+  | 'woodpile'
   | 'compost'
   /** bamboo mat: nori + rice + fillings, hold Chop to roll */
   | 'mat'
   /** conveyor belt: carries what is on it to the next tile */
   | 'belt';
 
-export type ItemKind = 'ingredient' | 'plate' | 'pot' | 'seed' | 'can' | 'pizza' | 'fert' | 'sushi';
+export type ItemKind = 'ingredient' | 'plate' | 'pot' | 'seed' | 'can' | 'pizza' | 'fert' | 'sushi' | 'log';
 
 export interface Item {
   id: number;
@@ -86,7 +88,7 @@ export interface Tile {
   count: number;
   /** Sink: clean plates on the rack. */
   clean: number;
-  /** Sink: washing progress of the current plate. Compost: how full the bin is (0..1). */
+  /** Sink: washing progress of the current plate. Compost: how full the bin is (0..1). Wood-fired oven: fire left (0..1). */
   progress: number;
   plant: Plant | null;
   /** Belt: the tile it carries items to (null at the end of the line). */

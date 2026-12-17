@@ -51,7 +51,7 @@ log.green = await ev(`(() => { ${setup}
 await sleep(1500); await shot('2-greenhouse');
 log.pizza = await ev(`(() => { ${setup} g.loadLevel(5); g.assign('kb1'); g.assign('kb2'); g.start(); g.version++; return 'ok'; })()`);
 await sleep(1500); await shot('3-pizzeria');
-log.sushi = await ev(`(() => { ${setup} g.loadLevel(9); g.assign('kb1'); g.assign('kb2'); g.start();
+log.sushi = await ev(`(() => { ${setup} g.loadLevel(10); g.assign('kb1'); g.assign('kb2'); g.start();
   const L = g.level.beltTiles.filter(t => t.j === 3).sort((a,b)=>a.i-b.i); g.putOn(L[1], g.spawn('ingredient','fish')); g.putOn(L[3], g.spawn('ingredient','cucumber'));
   g.version++; return 'ok'; })()`);
 await sleep(1500); await shot('4-sushi');
