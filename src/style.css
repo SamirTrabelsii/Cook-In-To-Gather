@@ -873,7 +873,7 @@ canvas {
   .top {
     transform: scale(0.72);
     transform-origin: top left;
-    width: 139%;
+    width: calc((100% - 28px) / 0.72);
   }
   .order {
     width: 100px;

@@ -6,6 +6,8 @@ import { Game, type GameOutput, type GameState } from './game';
 import { Hud, type HudAction } from './hud';
 import { defaultKeys, Input, keyName, REMAP_ACTIONS, RESERVED_KEYS, type ControlState, type DeviceId, type KeyAction, type Keyboard } from './input';
 import { COUNTER_H } from './level';
+import { useBistroLook } from './look-bistro';
+import { useHomeMenu } from './home-menu';
 import { LEVELS, starsFor } from './levels';
 // The online code loads only when someone hosts or joins.
 import type { NetGuest } from './net/guest';
@@ -87,6 +89,7 @@ const out: GameOutput = {
     host?.queueFx([1, r2(x), r2(y), r2(z), color, count, r2(speed), r2(up), r3(size), r2(grav)]);
   },
 };
+if (params.get('look') === 'bistro') useBistroLook(renderer, scene, hemi, sun);
 const game = new Game(scene, out, fx, progress.unlocked(progress.last) ? progress.last : 0);
 const stress = new Stress(-9, 9, -4.2, 7.5);
 scene.add(stress.group);
@@ -116,6 +119,8 @@ const hud = new Hud(document.getElementById('hud')!, onAction, progress, setting
   sfx.setVolumes(settings);
   saveSettings(settings);
 });
+// The home menu rearranges the title screen. ?look=classic keeps the old single card.
+if (params.get('look') !== 'classic') useHomeMenu(document.getElementById('hud')!);
 let paused = false;
 const touch = new TouchPad(
   document.getElementById('hud')!,

@@ -1,0 +1,66 @@
+/* Pause, results and settings: the same look as the home menu (loaded with it, see home-menu.ts). */
+.homemenu #hud .overlay[data-id='pause'],
+.homemenu #hud .overlay[data-id='over'],
+.homemenu #hud .overlay[data-id='settingsBox'] {
+  background: radial-gradient(ellipse at center, #3b2a1c88, #1d130ce0);
+  backdrop-filter: blur(3px);
+}
+.homemenu #hud :is([data-id='pause'], [data-id='over'], [data-id='settingsBox']) .card {
+  position: relative;
+  background: linear-gradient(#fff6dc, #f6e3b4);
+  border: 5px solid #fff8e1;
+  border-radius: 26px;
+  box-shadow: 0 0 0 5px var(--frame), 0 11px 0 5px #5d4037, 0 26px 44px #000a;
+}
+.homemenu #hud :is([data-id='pause'], [data-id='over'], [data-id='settingsBox']) .card h1 {
+  color: #fff8e1;
+  text-transform: uppercase;
+  text-shadow: 0 4px 0 #5d4037, 0 0 14px #0004;
+  -webkit-text-stroke: 2px #5d4037;
+  paint-order: stroke fill;
+}
+/* Our Sprouts peek over the top edge of the pause and results cards. */
+.homemenu #hud .card > .pop { display: block; width: min(300px, 70%); height: auto; margin: calc(-1 * clamp(44px, 9vh, 70px)) auto 4px; pointer-events: none; filter: drop-shadow(0 6px 5px #0004); }
+.homemenu #hud :is([data-id='pause'], [data-id='over']) .card { margin-top: clamp(40px, 8vh, 64px); }
+/* Buttons: glossy and chunky, orange for the main one, green for the others. */
+.homemenu #hud :is([data-id='pause'], [data-id='over'], [data-id='settingsBox']) .card .big {
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(#ffa35c, #e5662b);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 2px 0 #7a3410;
+  box-shadow: inset 0 2px 0 #ffffff66, 0 6px 0 #9b4416, 0 10px 14px #0003;
+}
+.homemenu #hud :is([data-id='pause'], [data-id='over'], [data-id='settingsBox']) .card .big:hover:not([disabled]) { background: linear-gradient(#ffb877, #f07a3d); }
+.homemenu #hud :is([data-id='pause'], [data-id='over'], [data-id='settingsBox']) .card .big:active:not([disabled]) { box-shadow: inset 0 2px 0 #ffffff44, 0 2px 0 #9b4416; }
+.homemenu #hud :is([data-id='pause'], [data-id='over']) .card .big.alt {
+  background: linear-gradient(#8fd6ab, #4fa377);
+  text-shadow: 0 2px 0 #1f5a3a;
+  box-shadow: inset 0 2px 0 #ffffff66, 0 6px 0 #2f7a53, 0 10px 14px #0003;
+}
+.homemenu #hud :is([data-id='pause'], [data-id='over']) .card .big.alt:hover:not([disabled]) { background: linear-gradient(#a5e3bd, #5db686); }
+.homemenu #hud :is([data-id='pause'], [data-id='over']) .card .big.alt:active:not([disabled]) { box-shadow: inset 0 2px 0 #ffffff44, 0 2px 0 #2f7a53; }
+/* Results */
+.homemenu #hud [data-id='over'] .kitchen { display: inline-block; padding: 3px 14px; border-radius: 999px; background: #5d4037; color: #fff8e1; opacity: 1; }
+.homemenu #hud [data-id='over'] .bigstars span.on { color: #ffb21f; text-shadow: 0 3px 0 #b36b00; }
+.homemenu #hud [data-id='over'] .bigstars span { text-shadow: 0 3px 0 #0002; }
+/* Settings: one cream pill per row, honey sliders and toggles. */
+.homemenu #hud [data-id='settingsBox'] .settings { gap: 8px; }
+.homemenu #hud [data-id='settingsBox'] .settings label { padding: 6px 12px; border-radius: 14px; background: #fffdf3; box-shadow: inset 0 0 0 2px #ecd9a8; }
+.homemenu #hud [data-id='settingsBox'] .settings input[type='range'] { accent-color: #e5662b; }
+.homemenu #hud [data-id='settingsBox'] .card button.ghost { padding: 5px 14px; border: 0; border-radius: 999px; background: linear-gradient(#ffe2a0, #f4b24d); color: var(--ink); font-weight: 800; box-shadow: inset 0 2px 0 #ffffff88, 0 3px 0 #b07424; }
+.homemenu #hud [data-id='settingsBox'] .card button.ghost:active { transform: translateY(2px); box-shadow: 0 1px 0 #b07424; }
+.homemenu #hud [data-id='settingsBox'] .setnote { padding: 0 12px; }
+@media (max-height: 520px) {
+  .homemenu #hud .card > .pop { width: 130px; margin-top: -30px; margin-bottom: 0; }
+  .homemenu #hud :is([data-id='pause'], [data-id='over']) .card h1 { margin: 2px 0; font-size: 24px; }
+  .homemenu #hud [data-id='over'] .bigstars { margin: 0; font-size: 34px; }
+  .homemenu #hud [data-id='over'] :is(.result, .details) { margin: 2px 0; font-size: 13px; }
+  .homemenu #hud [data-id='over'] .row { margin-top: 6px; }
+  .homemenu #hud :is([data-id='pause'], [data-id='over']) .card .big { padding: 6px 14px; font-size: 16px; }
+  .homemenu #hud [data-id='pause'] .col { gap: 8px; }
+  .homemenu #hud :is([data-id='pause'], [data-id='over']) .card { margin-top: 34px; }
+  .homemenu #hud [data-id='settingsBox'] .settings { gap: 4px; margin: 8px 0; }
+  .homemenu #hud [data-id='settingsBox'] .settings label { padding: 3px 10px; }
+}

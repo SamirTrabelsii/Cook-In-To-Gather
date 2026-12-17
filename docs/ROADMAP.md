@@ -48,13 +48,22 @@ What changed: the parts of a kitchen that never move are now merged into one mes
 - Desktop benchmark (`npm run bench`, kitchen + 4 cooks): 282 → 146 draw calls, 65k triangles (unchanged), CPU 2.5 → 2.0 ms per frame.
 - The numbers move by a few FPS from run to run on a laptop. A real phone is still the real test (see Next).
 
+## Home menu (done)
+
+The title screen is now a home menu with a sidebar, a big Play button and picture cards. Still to check: a real phone, controllers, and joining an online game from it.
+
+Visual refresh (done): the Worlds page is floating toy islands from the owner's AI art, with a sky, drifting clouds and a cloud bank. The Christmas key art is the home background. Custom icons, picture cards, and the Multiplayer, How to play, Settings, pause, results and in-game screens all share the same look.
+
+Later improvements (the owner chose to skip these for now):
+- **Season switch:** show the Christmas background in December and a normal-season one the rest of the year, picked from the player's date (no download, both pictures ship with the game). Needs a second picture: the same kitchen, Sprouts and camera without the Christmas decorations. Idea: `?season=winter` to preview. More seasons (autumn, spring) would each need one picture.
+- **4K home background:** upscale `design/home-bg-christmas-wide.jpg` (now 1344×756, soft on big screens) and replace `src/menu-art/hero.webp`.
+
 ## Next
 
 1. **Fourth country:** the owner hasn't decided yet. Options: Mexico, India, or another.
 2. **A harder finale kitchen** for each country.
 3. **Style follow-ups:** these need the image files in `design/` (skipped in Stage 1 because they are missing).
    - Put the chapter-card pictures in the chapter ribbons.
-   - Use the key art behind the title screen (and on store pages later).
    - Put the kit's spec sheet text in `docs/STYLE.md` if it is generated.
 4. **Real phone test:** frame rate on a mid-range phone (the target is a steady 60, with 30 acceptable on low quality), with `npm run dev:lan`. Also listen to the burn tick on a phone speaker.
 5. **Bots cooking the new dishes:** the bots wander but don't really cook Japanese dishes yet.
