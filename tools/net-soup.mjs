@@ -51,25 +51,24 @@ try {
   report.started = { host: await H.ev(`window.__game.def.name`), guest: await G.ev(`window.__game.def.name`), guestTitleHidden: await G.ev(`document.querySelector('[data-id=title]').classList.contains('hidden')`) };
   const me = await H.ev(`window.__game.cooks.findIndex(c => c.control === 'r1.kb1')`);
   const T = (i, j) => `window.__game.level.tile(${i},${j})`;
-  // Guest: tomato from the crate above, chop it on the board to the left, then carry it to the first stove.
+  // Guest (left room): tomato from the crate above, chop it on the board to the lower left, then put it on the wall.
   await G.ev(hold('KeyW', 120)); await G.ev(key('KeyE', 60)); await sleep(900);
   report.grabbed = await H.ev(`window.__game.cooks[${me}].held?.ingredient ?? null`);
-  await G.ev(hold('KeyA', 150)); await G.ev(key('KeyE', 60)); await sleep(900);
-  report.onBoard = { host: await H.ev(`${T(0,1)}.item?.ingredient ?? null`), guest: await G.ev(`${T(0,1)}.item?.ingredient ?? null`) };
+  await G.ev(hold('KeyS', 230)); await G.ev(hold('KeyA', 250)); await G.ev(key('KeyE', 60)); await sleep(900);
+  report.onBoard = { host: await H.ev(`${T(0,2)}.item?.ingredient ?? null`), guest: await G.ev(`${T(0,2)}.item?.ingredient ?? null`) };
   const chopSeen = [];
   G.ev(hold('KeyQ', 1900));
-  for (let k = 0; k < 6; k++) { await sleep(280); chopSeen.push(await G.ev(`+(${T(0,1)}.item?.chop ?? -1).toFixed(2)`)); }
+  for (let k = 0; k < 6; k++) { await sleep(280); chopSeen.push(await G.ev(`+(${T(0,2)}.item?.chop ?? -1).toFixed(2)`)); }
   await sleep(600);
   report.chopProgressOnGuest = chopSeen.join(' ');
-  report.chopped = { host: await H.ev(`${T(0,1)}.item?.chopped ?? null`), guest: await G.ev(`${T(0,1)}.item?.chopped ?? null`) };
+  report.chopped = { host: await H.ev(`${T(0,2)}.item?.chopped ?? null`), guest: await G.ev(`${T(0,2)}.item?.chopped ?? null`) };
   await G.ev(key('KeyE', 60)); await sleep(800);
   await G.ev(hold('KeyD', 1600)); await sleep(500);
-  await G.ev(hold('KeyW', 120)); await sleep(300);
   report.facing = await H.ev(`(() => { const t = window.__game.cooks[${me}].target; return t ? t.kind + '@' + t.i + ',' + t.j : null })()`);
   await G.ev(key('KeyE', 60)); await sleep(900);
-  report.potAfterGuest = { host: await H.ev(`(window.__game.level.potTiles.map(t => t.item.contents.join('+')).join(' | '))`) };
-  // Host fills the same pot to 3 (as if another player did) and we watch the guest's copy cook.
-  const potI = await H.ev(`window.__game.level.potTiles.findIndex(t => t.item.contents.length > 0)`);
+  report.onWall = await H.ev(`window.__game.level.tiles.filter(t => t.kind === 'counter' && t.i === 6 && t.item).map(t => t.item.ingredient).join()`);
+  // Host fills a pot to 3 (as if the other cook did) and we watch the guest's copy cook.
+  const potI = 0;
   if (potI >= 0) {
     await H.ev(`(() => { const g = window.__game; const t = g.level.potTiles[${potI}]; while (t.item.contents.length < 3) t.item.contents.push('tomato'); g.version++; return true })()`);
     await sleep(4500);

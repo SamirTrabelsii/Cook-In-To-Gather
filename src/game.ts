@@ -89,6 +89,9 @@ export interface Guide {
 /** Solo players get more time per order and fewer orders. */
 const SOLO_ORDER_EVERY = 1.35;
 const SOLO_EXTRA_TIME = 20;
+/** Seconds of warning before the dinner bell, and the extra time a lone player gets to clear a rush. */
+const RUSH_WARNING = 3;
+const SOLO_RUSH_EXTRA = 10;
 /** Relaxed mode: the round lasts this many times longer. */
 export const RELAXED_TIME = 1.5;
 
@@ -137,6 +140,11 @@ export class Game {
   readonly cooks: Cook[] = [];
   private items = new Map<number, Item>();
   private nextOrderIn = 0;
+  /** Dinner rush: seconds left to clear it (0: no rush) and the orders still to serve. */
+  rushLeft = 0;
+  readonly rushOrders = new Set<number>();
+  private nextRushIn = 0;
+  private rushCount = 0;
   private orderSeq = 1;
   private toastSeq = 0;
   private tick = 0;
@@ -223,6 +231,10 @@ export class Game {
     this.orders = [];
     this.orderSeq = 1;
     this.returns = [];
+    this.rushLeft = 0;
+    this.rushOrders.clear();
+    this.rushCount = 0;
+    this.nextRushIn = def.rush?.every ?? 0;
     this.timers.clear();
     this.setupSolo();
     this.nextOrderIn = def.orderEvery * (this.solo ? SOLO_ORDER_EVERY : 1);
@@ -290,6 +302,8 @@ export class Game {
     }
     this.level.resetStations(0);
     this.orders = [];
+    this.rushLeft = 0;
+    this.rushOrders.clear();
     this.state = 'title';
     this.cooks.forEach((c, k) => c.place(...this.level.spawns[k]));
     this.version++;
@@ -566,6 +580,7 @@ export class Game {
       this.weatherLeft = Math.max(0, this.weatherLeft - dt);
       this.timeLeft = Math.max(0, this.timeLeft - dt);
       this.comboLeft = Math.max(0, this.comboLeft - dt);
+      this.rushLeft = Math.max(0, this.rushLeft - dt);
       for (const o of this.orders) o.time = Math.max(0, o.time - dt);
     }
     if (this.toast) {
@@ -617,6 +632,7 @@ export class Game {
       sf: this.lastServe ? [this.lastServe.seq, this.lastServe.order, this.lastServe.cook, this.lastServe.tile, this.lastServe.pts, this.lastServe.combo] : null,
       we: [this.weather, r2(this.weatherLeft)],
       pg: this.pings.map((p) => [p.seq, p.tile, p.icon, p.cook]),
+      ru: [r2(this.rushLeft), this.level.catTile?.index ?? -1, [...this.rushOrders]],
       tl: r2(this.timeLeft),
       rx: this.relaxed ? 1 : 0,
       bots: this.botsEnabled ? 1 : 0,
@@ -644,6 +660,10 @@ export class Game {
     const known = new Map(this.pings.map((p) => [p.seq, p]));
     this.pings = w.pg.map(([seq, tile, icon, cook]) => known.get(seq) ?? { seq, tile, icon, cook, t: PING_TIME });
     this.timeLeft = w.tl;
+    this.rushLeft = w.ru[0];
+    this.level.setCat(w.ru[1]);
+    this.rushOrders.clear();
+    for (const id of w.ru[2]) this.rushOrders.add(id);
     this.relaxed = w.rx === 1;
     this.botsEnabled = w.bots === 1;
     this.orders = w.or.filter(([, r]) => RECIPES[r]).map(([id, recipe, time, total]) => ({ id, recipe, time, total }));
@@ -1243,9 +1263,11 @@ export class Game {
       if (!held.soup && held.contents.length === 0) return this.reject(cook, 'The plate is empty');
     }
     const key = held.kind === 'pizza' ? pizzaKey(held) : held.kind === 'sushi' ? sushiKey(held) : plateKey(held);
+    // Rush orders are filled first, then the one closest to running out.
     let best = -1;
+    const rank = (o: Order): number => (this.rushOrders.has(o.id) ? 0 : 1e4) + o.time;
     this.orders.forEach((o, k) => {
-      if (recipeKey(RECIPES[o.recipe]) === key && (best < 0 || o.time < this.orders[best].time)) best = k;
+      if (recipeKey(RECIPES[o.recipe]) === key && (best < 0 || rank(o) < rank(this.orders[best]))) best = k;
     });
     if (best < 0) return this.reject(cook, 'Nobody ordered that');
     const o = this.orders[best];
@@ -1268,6 +1290,62 @@ export class Game {
     this.out.burst(t.x, COUNTER_H + 0.4, t.z, 0xffd54a, 24, 2.6, 3, 0.07);
     this.say(`Served! +${pts}${this.combo > 1 ? ` · Combo ×${this.combo}!` : tip >= 7 ? ' Speedy!' : ''}`, true);
     if (this.orders.length === 0) this.nextOrderIn = Math.min(this.nextOrderIn, 2);
+    if (this.rushOrders.delete(o.id) && this.rushOrders.size === 0) {
+      const extra = this.def.rush!.bonus;
+      this.score += extra;
+      this.endRush();
+      this.say(`Rush cleared! +${extra}`, true);
+      this.out.sound('combo', 0);
+    }
+  }
+
+  /** The dinner bell: a warning, a burst of orders, and a cat in one of the doorways. */
+  private tickRush(dt: number): void {
+    const rush = this.def.rush!;
+    const window = rush.window + (this.solo ? SOLO_RUSH_EXTRA : 0);
+    const before = this.nextRushIn;
+    this.nextRushIn -= dt;
+    if (this.rushLeft > 0) {
+      this.napCat();
+      this.rushLeft -= dt;
+      if (this.rushLeft <= 0) this.endRush();
+      return;
+    }
+    // No bell when the round ends before the rush would.
+    if (before > RUSH_WARNING && this.nextRushIn <= RUSH_WARNING && this.timeLeft >= window + RUSH_WARNING) {
+      this.say('The dinner bell is about to ring…', false);
+      this.out.sound('tick', 0);
+    }
+    if (this.nextRushIn > 0) return;
+    this.nextRushIn = rush.every;
+    if (this.timeLeft < window - 0.5) return;
+    this.rushLeft = window;
+    for (let k = 0; k < rush.count; k++) {
+      this.rushOrders.add(this.orderSeq);
+      this.addOrder(true);
+    }
+    this.rushCount++;
+    this.out.sound('ding', 0);
+    this.say(`Dinner rush! Clear ${rush.count} orders for +${rush.bonus}`, true);
+    this.napCat();
+  }
+
+  /** The cat lies down once its doorway is free of cooks. */
+  private napCat(): void {
+    if (this.level.catTile) return;
+    const doors = this.def.rush!.catDoors;
+    const [i, j] = doors[(this.rushCount - 1) % doors.length];
+    const t = this.level.tile(i, j);
+    if (!t || this.cooks.some((c) => c.active && Math.abs(c.x - t.x) < 0.9 && Math.abs(c.z - t.z) < 0.9)) return;
+    this.level.setCat(t.index);
+    this.version++;
+  }
+
+  private endRush(): void {
+    this.rushLeft = 0;
+    this.rushOrders.clear();
+    this.level.setCat(-1);
+    this.version++;
   }
 
   private binIt(cook: Cook, t: Tile, held: Item): void {
@@ -1309,6 +1387,7 @@ export class Game {
       }
     }
     if (this.def.weather) this.tickWeather(dt);
+    if (this.def.rush) this.tickRush(dt);
     if (this.level.beltTiles.length) this.tickBelts(dt);
     for (const t of this.level.progressTiles) {
       if (t.kind === 'stove') this.tickStove(t, dt);
@@ -1342,7 +1421,9 @@ export class Game {
     if (tutorial && this.orders.length === 0) this.nextOrderIn = Math.min(this.nextOrderIn, 1.5);
     this.nextOrderIn -= dt;
     if (this.nextOrderIn <= 0) {
-      if (this.orders.length < this.def.maxOrders && (!tutorial || this.orderSeq <= tutorial.length)) this.addOrder(false);
+      // The bell's own orders are enough while a rush is on.
+      const bellDue = !!this.def.rush && this.nextRushIn < 1;
+      if (this.rushLeft <= 0 && !bellDue && this.orders.length < this.def.maxOrders && (!tutorial || this.orderSeq <= tutorial.length)) this.addOrder(false);
       this.nextOrderIn = this.def.orderEvery * (this.solo ? SOLO_ORDER_EVERY : 1);
     }
     if (tutorial) {
