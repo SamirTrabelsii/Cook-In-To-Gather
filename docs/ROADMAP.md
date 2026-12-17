@@ -64,6 +64,14 @@ Every Home kitchen after First Shift now pushes teamwork with its own shape: Sou
 
 To check with real players: whether the Greenhouse track is funny or frustrating, whether 45 s is right for a rush, and whether the star scores still fit (they were not retuned).
 
+## Italy rebuild (done, needs playtesting)
+
+Italy has its own novelty: the wood-fired oven. Four kitchens: an open Pizzeria, the U-shaped Pasta Bar, the staircase of Nonna's Garden, and the Pizza Festival finale with four ovens in a cross.
+
+To check with real players: whether 40 s per log is right, whether four ovens are too much in the finale, and the star scores (not retuned).
+
+Each new world gets one idea of its own that grows over its four kitchens.
+
 ## Next
 
 1. **Fourth country:** the owner hasn't decided yet. Options: Mexico, India, or another.

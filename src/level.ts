@@ -26,6 +26,7 @@ const LEGEND: Record<string, { kind: TileKind; ingredient?: Ingredient }> = {
   X: { kind: 'bin' },
   Y: { kind: 'planter' },
   V: { kind: 'oven' },
+  '=': { kind: 'woodpile' },
   Q: { kind: 'compost' },
   '~': { kind: 'mat' },
   '>': { kind: 'belt' },
@@ -65,6 +66,7 @@ const BODY_COLOR: Partial<Record<TileKind, number>> = {
   return: 0x8d6e63,
   planter: 0x8d5a34,
   oven: 0xc0623f,
+  woodpile: 0x7a4e2a,
   compost: 0x6b8f3a,
   mat: 0xc08552,
   belt: 0x6d5a4e,
@@ -81,6 +83,7 @@ const TOP_COLOR: Partial<Record<TileKind, number>> = {
   return: 0xc9b8a6,
   planter: 0x9a6a42,
   oven: 0xb5aaa0,
+  woodpile: 0x5a3a20,
   compost: 0x4a3524,
   mat: 0xf6e6c4,
   belt: 0x3b332d,
@@ -401,7 +404,8 @@ export class Level {
         const heat = cooking(t);
         look.flame.visible = heat > 0;
         look.flameMat.emissiveIntensity = 1.2 + Math.sin(time * 18 + index) * 0.35 * heat;
-        look.flame.scale.setScalar(0.92 + Math.sin(time * 23 + index * 3) * 0.06);
+        // A wood fire shrinks as it burns down.
+        look.flame.scale.setScalar((0.5 + 0.5 * Math.min(1, heat)) * (0.92 + Math.sin(time * 23 + index * 3) * 0.06));
       }
       if (look.soilMat && look.sprout && look.carrot && look.bush && look.pellets) {
         const p = t.plant;
@@ -505,6 +509,9 @@ export class Level {
           break;
         case 'compost':
           g.add(this.compost(t));
+          break;
+        case 'woodpile':
+          g.add(this.woodpile(t));
           break;
         case 'mat':
           g.add(this.mat(t));
@@ -796,6 +803,21 @@ export class Level {
     o.add(dome, chimney, flame);
     this.looks.set(t.index, { flame, flameMat });
     return shadowed(o);
+  }
+
+  /** A stack of split logs. */
+  private woodpile(t: Tile): THREE.Group {
+    const p = new THREE.Group();
+    p.position.set(t.x, COUNTER_H, t.z);
+    const geo = this.own(new THREE.CylinderGeometry(0.11, 0.11, 0.72, 8));
+    const bark = this.own(std(0xb9824f, { roughness: 0.95 }));
+    for (const [x, y] of [[-0.23, 0.11], [0, 0.11], [0.23, 0.11], [-0.115, 0.31], [0.115, 0.31], [0, 0.5]]) {
+      const l = new THREE.Mesh(geo, bark);
+      l.rotation.x = Math.PI / 2;
+      l.position.set(x, y, 0);
+      p.add(l);
+    }
+    return shadowed(p);
   }
 
   /** Compost bin: soil rises as scraps go in; fertiliser bags wait on top. */

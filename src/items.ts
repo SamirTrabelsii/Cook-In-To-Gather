@@ -42,6 +42,7 @@ const geo = {
   basilLeaf: new THREE.SphereGeometry(0.08, 10, 6),
   basilStem: new THREE.CylinderGeometry(0.012, 0.014, 0.2, 5),
   pizzaBase: new THREE.CylinderGeometry(0.29, 0.29, 0.04, 28),
+  log: new THREE.CylinderGeometry(0.085, 0.085, 0.46, 8),
   pizzaRim: new THREE.TorusGeometry(0.27, 0.035, 8, 28),
   sauce: new THREE.CircleGeometry(0.24, 24),
   cheeseBlob: new THREE.SphereGeometry(0.06, 10, 6),
@@ -389,6 +390,7 @@ function lookOf(it: Item): string {
       return `pot|${it.contents.join()}|${potBurnt(it) ? 'b' : potDone(it) ? 'd' : 'r'}`;
     case 'can':
     case 'fert':
+    case 'log':
       return it.kind;
     case 'pizza':
       return `pizza|${it.contents.join()}|${pizzaBurnt(it) ? 'b' : it.cook >= 1 ? 'd' : 'r'}`;
@@ -406,6 +408,13 @@ export function refreshItemMesh(it: Item): boolean {
   g.clear();
   g.userData.liquid = undefined;
   switch (it.kind) {
+    case 'log':
+      for (const [x, y] of [[-0.09, 0.08], [0.09, 0.08], [0, 0.22]]) {
+        const l = mesh(geo.log, mat.wood, x, y, 0);
+        l.rotation.x = Math.PI / 2;
+        g.add(l);
+      }
+      break;
     case 'ingredient':
       if (it.ingredient) g.add(ingredientMesh(it.ingredient, it.chopped));
       break;

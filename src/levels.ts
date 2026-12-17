@@ -78,7 +78,7 @@ export interface LevelDef {
    * . floor · 1-4 floor where player 1-4 starts · # counter · C counter with the watering can
    * T tomato crate · G cabbage crate · O onion crate · E carrot seeds · K chopping board
    * H stove with a pot · W sink · R dirty-plate return · P plates · S serving counter · X bin · Y planter
-   * D dough crate · M mozzarella crate · N pasta crate · B basil seeds · V pizza oven · Q compost bin
+   * D dough crate · M mozzarella crate · N pasta crate · B basil seeds · V pizza oven · = woodpile · Q compost bin
    */
   layout: string[];
   recipes: string[];
@@ -96,6 +96,8 @@ export interface LevelDef {
   chapter: Chapter;
   theme?: Theme;
   /** The dinner bell: every `every` s, `count` orders land at once; serve them all within `window` s for `bonus`. A cat naps in one of the `catDoors` [column, row] meanwhile. */
+  /** Ovens burn wood: they only bake while fed with logs. */
+  wood?: boolean;
   rush?: { every: number; count: number; window: number; bonus: number; catDoors: [number, number][] };
   /** Rain and heatwaves come and go during the round. */
   weather?: boolean;
@@ -241,17 +243,17 @@ export const LEVELS: LevelDef[] = [
   {
     id: 'pizzeria',
     name: 'Pizzeria',
-    blurb: 'Roll the dough, top it, bake it. Pull it out before it burns.',
+    blurb: 'An open floor and a wood-fired oven. Roll, top, bake, and keep the fire alive.',
     layout: [
-      '#DD#TT#MM#VVV#',
+      '#DD#TT#MM#VV##',
       '#1..........2#',
       'K............S',
-      'K...##..##...S',
-      '#...##..##...#',
+      'K....####....S',
+      '#....####....#',
       '#............#',
       '#3..........4#',
       '#............#',
-      '###KK##X######',
+      '#==#KK##X#####',
     ],
     recipes: ['margherita', 'rossa', 'bianca'],
     time: 210,
@@ -261,24 +263,25 @@ export const LEVELS: LevelDef[] = [
     orderEvery: 20,
     orderTime: 85,
     maxOrders: 4,
-    tip: 'Hold Chop on a board to roll dough into a base. Add chopped toppings, bake it in the oven, then serve it as it is.',
+    tip: 'Roll dough on a board, add chopped toppings and bake. The oven only bakes while its fire burns: bring logs from the woodpile.',
+    wood: true,
     chapter: 'italy',
     theme: { floorA: 0xeacba6, floorB: 0xcf9a72, wall: 0xf0cf8e },
   },
   {
     id: 'pasta-bar',
     name: 'Pasta Bar',
-    blurb: 'Boil pasta, pour it in a bowl, top it. Pizzas keep coming too.',
+    blurb: 'One cook works inside the bar, one outside. The logs are inside, the oven is not.',
     layout: [
-      '#NN#TT#MM#HHH#',
-      'K1....#.....2R',
-      'K.....#......W',
-      '#............#',
-      'D.....##.....P',
-      'D............#',
-      'V3..........4#',
-      'V............S',
-      '###KKX#####S##',
+      '#DNN#TT#HHH#V#',
+      '#1...........#',
+      'K............#',
+      'K............R',
+      '#..###KK###..#',
+      '#..#2.....#..#',
+      '#..#......#..#',
+      '#3.#.....4#..#',
+      '#X##PWM=SS####',
     ],
     recipes: ['pomodoro', 'formaggio', 'margherita'],
     time: 240,
@@ -289,23 +292,24 @@ export const LEVELS: LevelDef[] = [
     orderTime: 85,
     maxOrders: 4,
     tip: 'One pack of pasta fills a pot. Pour it onto a plate, then add a chopped topping.',
+    wood: true,
     chapter: 'italy',
     theme: { floorA: 0xeacba6, floorB: 0xcf9a72, wall: 0xe9b97a },
   },
   {
     id: 'nonna',
     name: "Nonna's Garden",
-    blurb: 'Grow your own basil, compost the scraps, and watch the weather.',
+    blurb: 'The garden is on one side of the stairs, the ovens on the other. So are the logs.',
     layout: [
-      '#YYYY#B#TT#MM#',
-      'W1...........D',
-      '#.....C#.....D',
-      'Q.....##.....V',
-      '#............V',
-      'N.....##.....#',
-      'N3..........4K',
-      '#............K',
-      '#KHH#P##X###S#',
+      '#YY=#DD#VV##N#',
+      '#1..#......2.K',
+      'Y...###......H',
+      'Y.....#......H',
+      'W.....###....K',
+      'C.......#....M',
+      'Q.......###..X',
+      '#3........#.4#',
+      '#KK#B#TT#X#PS#',
     ],
     recipes: ['basilPizza', 'pesto', 'caprese', 'marinara'],
     time: 240,
@@ -316,9 +320,38 @@ export const LEVELS: LevelDef[] = [
     orderTime: 95,
     maxOrders: 4,
     tip: 'Basil grows from seed. Fertiliser from the compost doubles its speed. Rain waters the garden; a heatwave dries it.',
+    wood: true,
     chapter: 'italy',
     theme: { floorA: 0xe6ae82, floorB: 0xd4956a, wall: 0xb9d39b },
     weather: true,
+  },
+  {
+    id: 'pizza-festival',
+    name: 'Pizza Festival',
+    blurb: 'The whole piazza is hungry. Four wood ovens in a cross, all asking for logs.',
+    layout: [
+      '#DD=K##K#MMTT#',
+      '#1..........2#',
+      '#.....V#.....#',
+      'K.....##.....K',
+      '#..V######V..#',
+      '#.....##.....R',
+      'W.....#V.....#',
+      '#3..........4#',
+      '#NN#HH#X#P#SS#',
+    ],
+    recipes: ['margherita', 'bianca', 'pomodoro', 'formaggio'],
+    time: 240,
+    stars: [60, 160, 260],
+    dirtyPlates: true,
+    plates: 5,
+    orderEvery: 18,
+    orderTime: 90,
+    maxOrders: 4,
+    tip: 'You do not need all four ovens. Feed the ones you use, and pass food across the cross.',
+    wood: true,
+    chapter: 'italy',
+    theme: { floorA: 0xe8b98c, floorB: 0xc98d62, wall: 0xc8553d },
   },
   {
     id: 'ramen-stall',

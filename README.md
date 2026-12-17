@@ -57,6 +57,7 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 - **Sushi.** Lay a nori sheet on a bamboo mat, pour a pot of cooked rice onto it, add 1 or 2 chopped fillings (salmon, cucumber), then hold Chop for 1.6 s to roll it. Sushi is served as it is, without a plate.
 - **Conveyor belts.** Anything put on a belt rides along it, one tile every 1.1 s, and waits at the end to be picked up (or is set down on the counter where the belt ends). A full belt queues up and moves together. In Sushi Train the belts are the only way across the kitchen.
 - **Split kitchens.** In Soup Kitchen a full wall of counters separates the cooks: one side chops and washes, the other cooks and serves, and everything crosses over the wall. In Greenhouse, seeds and boards are in a garden room, the watering can and stoves are outside, and the planters are used from both sides.
+- **Wood-fired ovens (Italy).** An oven only bakes while its fire burns. One log from the woodpile lasts 40 s (60 s solo, longer in relaxed mode). A cold oven just stops: nothing bakes and nothing burns.
 - **Dinner rush.** In Dinner Rush a bell rings every 60 s (with a warning) and 3 orders land at once. Serve all 3 within 45 s (55 s solo) for +30. A cat naps in one end of the long table meanwhile, taking turns between the two sides, and waits if a cook is standing there.
 - **Ping.** Press Ping to put a bubble over what you face for 3 s, in your colour. The icon fits the spot: a tomato over the tomato crate, a drop over a dry planter, a fire over a pot about to burn.
 - **Scoring.** Each dish has a price plus a tip of up to 10 for speed. An order that runs out costs 10.
@@ -77,13 +78,14 @@ On the results screen, Grab plays again and Dash goes back to the kitchens. **Es
 | 3. Greenhouse | carrot sticks, garden salad, carrot soup, salad | planting and watering; a garden room inside a track |
 | 4. Dinner Rush | salad, slices, tomato and onion soup | a long table, the dinner bell and the cat |
 | **🍕 Italy** | | |
-| 5. Pizzeria | margherita, pizza rossa, pizza bianca | dough, mozzarella, pizza ovens |
-| 6. Pasta Bar | pasta pomodoro, pasta al formaggio, margherita | pasta in pots, dish washing, split kitchen |
-| 7. Nonna's Garden | pizza basilico, pasta al basilico, caprese, marinara | basil from seed, compost, weather |
+| 5. Pizzeria | margherita, pizza rossa, pizza bianca | dough, mozzarella, wood-fired ovens; an open floor |
+| 6. Pasta Bar | pasta pomodoro, pasta al formaggio, margherita | pasta in pots, dish washing; one cook inside a U-shaped bar |
+| 7. Nonna's Garden | pizza basilico, pasta al basilico, caprese, marinara | basil from seed, compost, weather; a staircase wall |
+| 8. Pizza Festival | margherita, pizza bianca, pasta pomodoro, pasta al formaggio | four ovens in a cross |
 | **🍣 Japan** | | |
-| 8. Ramen Stall | egg ramen, salmon ramen, egg rice bowl | noodles, rice, eggs, salmon; bowls with different toppings |
-| 9. Sushi Train | cucumber roll, salmon roll, rainbow roll, cucumber salad | sushi mats, conveyor belts, a split kitchen joined only by belts |
-| 10. Cherry Blossom Garden | rainbow roll, salmon ramen, salmon rice bowl, cucumber salad | cucumbers from seed, a belt down the middle, weather |
+| 9. Ramen Stall | egg ramen, salmon ramen, egg rice bowl | noodles, rice, eggs, salmon; bowls with different toppings |
+| 10. Sushi Train | cucumber roll, salmon roll, rainbow roll, cucumber salad | sushi mats, conveyor belts, a split kitchen joined only by belts |
+| 11. Cherry Blossom Garden | rainbow roll, salmon ramen, salmon rice bowl, cucumber salad | cucumbers from seed, a belt down the middle, weather |
 
 The Worlds page of the home menu shows one floating island per chapter (`?worlds=list` shows the plain list); pick an island, then a kitchen. Greenhouse also gets a compost bin and weather.
 
@@ -94,6 +96,7 @@ The kitchens are defined as text grids in `src/levels.ts`, so new ones are quick
 **Tests** (`test/`) run the real game rules in Node, without a browser. `test/harness.ts` loads a kitchen with two players and lets a test walk a cook to a station, press Grab or hold Chop:
 
 - `basics`: chopping, salads, soups and burning, dish washing, planting and watering, wrong-move messages
+- `fire`: the wood-fired ovens, logs, and what a guest sees
 - `italy`: pizza from dough to oven to burning, pasta, pesto, caprese
 - `japan`: ramen and rice bowls, refused toppings, sushi from nori to roll, belts moving, queueing and reaching a guest
 - `garden`: compost, fertiliser, rain, heatwave, weather timing
