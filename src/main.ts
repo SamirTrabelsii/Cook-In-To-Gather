@@ -34,7 +34,9 @@ const progress = new Progress();
 // ---- renderer, camera, lights ------------------------------------------------
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-const RES_STEPS = [...new Set([Math.min(devicePixelRatio, 2), 1, 0.75, 0.5])];
+/** Render resolutions, sharpest first. Rebuilt on resize: the screen scale changes with zoom or another monitor. */
+const resSteps = () => [...new Set([Math.min(devicePixelRatio, 2), 1, 0.75, 0.5])];
+let RES_STEPS = resSteps();
 let resIndex = 0;
 renderer.setPixelRatio(RES_STEPS[0]);
 renderer.setSize(innerWidth, innerHeight);
@@ -547,6 +549,11 @@ function fitCamera(): void {
 }
 fitCamera();
 addEventListener('resize', () => {
+  const res = RES_STEPS[resIndex];
+  RES_STEPS = resSteps();
+  // Full resolution follows the screen; a lower choice stays what it was.
+  resIndex = resIndex === 0 ? 0 : Math.max(0, RES_STEPS.indexOf(res));
+  renderer.setPixelRatio(RES_STEPS[resIndex]);
   renderer.setSize(innerWidth, innerHeight);
   fitCamera();
 });
